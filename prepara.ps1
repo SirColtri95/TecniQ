@@ -9,7 +9,8 @@ $righe=foreach($n in '0.6','1.7','4','8'){
 }
 $righe | Set-Content modelli.txt -Encoding ascii
 Get-Content modelli.txt
-$rel=Invoke-RestMethod https://api.github.com/repos/ggml-org/llama.cpp/releases/latest -Headers @{Authorization="Bearer $env:GH_TOKEN"}
+$rel=Invoke-RestMethod https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b7814 -Headers @{Authorization="Bearer $env:GH_TOKEN"}
+$rel.assets.name | Where-Object {$_ -like '*win*'}
 foreach($tipo in 'cpu','vulkan'){
  $asset=$rel.assets | Where-Object name -like "llama-*-bin-win-$tipo-x64.zip" | Select-Object -First 1
  if(!$asset){throw "Pacchetto assente per $tipo"}
