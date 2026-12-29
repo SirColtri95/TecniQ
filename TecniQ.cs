@@ -17,16 +17,21 @@ using System.Diagnostics;
 
 partial class TecniQ : Form {
  static string[][] dati;
+ static bool Pagamento(string[] r){return r[2].StartsWith("UNI ")||r[2].StartsWith("CEI ");}
+ static bool Teco(string q){return Regex.IsMatch(q,@"(?i)\bteco\b")&&Regex.IsMatch(q,@"(?i)\b(gas|valvol\w*|intercett\w*|r2)\b");}
+ static bool R2(string q){return Regex.IsMatch(q,@"(?i)\br2\b");}
  static int Punti(string[] r,string q){
   return Regex.Split(q.ToLowerInvariant(),@"\W+").Distinct().Count(w=>r[3].Split(' ').Any(k=>(k=="pos"?w==k:w.StartsWith(k))) || (w.Length>=3 && !(" per con una del della alla che ").Contains(" "+w+" ") && (r[0]+" "+r[2]).ToLowerInvariant().Contains(w)));
  }
  static string[][] Cerca(string q,int settore,string nome){
+  if(Teco(q))return R2(q)?dati.Where(r=>r[2]=="TECO • R2").ToArray():new string[0][];
   return dati.Where(r=>settore==0 || r[0]==nome).Where(r=>q.Trim()=="" || Punti(r,q)>0).OrderByDescending(r=>Punti(r,q)).ToArray();
  }
  [STAThread] static int Main(string[] args){
   using(var s=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("fonti.txt")))
    dati=s.ReadToEnd().Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries).Select(l=>l.Trim().Split('|')).ToArray();
   if(args.Contains("--test")){
+   if(dati.Length!=23||dati.Count(Pagamento)!=6||Cerca("valvola TECO gas esterno",0,"").Length!=0||Cerca("TECO R2",0,"").Single()[2]!="TECO • R2")return 6;
    if(dati.Any(r=>r.Length!=6||new Uri(r[5]).Scheme!="https")||dati.Select(r=>r[0]).Distinct().Count()!=9)return 1;
    foreach(var t in new[]{"scarico wc|Scarichi","presa in bagno|Bagni","chi rilascia la dichiarazione|Chi","terminale vicino alla finestra|Terminali"})
     if(!Cerca(t.Split('|')[0],0,"").First()[1].StartsWith(t.Split('|')[1]))return 2;
@@ -48,6 +53,20 @@ partial class TecniQ : Form {
   return c;
  }
  RichTextBox chat;TextBox q;ComboBox modello;Label stato;Button invia,avvia;ProgressBar barra;ListBox elenco;
+ Button doc;bool attesaTeco;
+ void Apri(string link){try{Process.Start(link);}catch{MessageBox.Show("Browser non disponibile.");}}
+ void Web(){
+  using(var f=new Form{Text="Cerca online • verifica i risultati sul sito originale",ClientSize=new Size(540,178),StartPosition=FormStartPosition.CenterParent}){
+   var siti=new ComboBox{Left=15,Top=15,Width=510,DropDownStyle=ComboBoxStyle.DropDownList};
+   foreach(var host in dati.Where(r=>!Pagamento(r)).Select(r=>new Uri(r[5]).Host).Distinct())siti.Items.Add(host);
+   siti.SelectedIndex=0;
+   var parole=new TextBox{Left=15,Top=51,Width=510,MaxLength=250,Text=q.Text};
+   var nota=new Label{Left=15,Top=82,Width=510,Height=42,Text="Il browser invierà queste parole a Google per cercare solo nel sito scelto. Evita dati personali. Qwen non legge i risultati."};
+   var ok=new Button{Left=325,Top=130,Width=200,Height=34,Text="Cerca nel browser",DialogResult=DialogResult.OK};
+   f.Controls.AddRange(new Control[]{siti,parole,nota,ok});f.AcceptButton=ok;
+   if(f.ShowDialog(this)==DialogResult.OK&&parole.Text.Trim()!="")Apri("https://www.google.com/search?q="+Uri.EscapeDataString("site:"+siti.Text+" "+parole.Text.Trim()));
+  }
+ }
  string[][] schede;bool pronto,occupato;CancellationTokenSource token=new CancellationTokenSource();
  string storico=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TecniQ","cronologia.txt");
  void Riga(string chi,string testo){
@@ -56,7 +75,7 @@ partial class TecniQ : Form {
  }
  void Lista(string testo){
   schede=Cerca(testo,0,"");elenco.Items.Clear();
-  foreach(var r in schede)elenco.Items.Add(r[2]);
+  doc.Enabled=false;doc.Text="Nessun documento";foreach(var r in schede)elenco.Items.Add((Pagamento(r)?"[€] ":"")+r[2]);
   if(schede.Length>0)elenco.SelectedIndex=0;
  }
  void Blocco(bool b){occupato=b;modello.Enabled=avvia.Enabled=invia.Enabled=!b;}
@@ -78,22 +97,30 @@ partial class TecniQ : Form {
  }
  async void Chiedi(object sender,EventArgs e){
   string domanda=q.Text.Trim();if(occupato||domanda=="")return;
+  if(attesaTeco&&R2(domanda))domanda="TECO gas "+domanda;
+  attesaTeco=Teco(domanda)&&!R2(domanda);
   Lista(domanda);string passato=chat.Text;if(passato.Length>1300)passato=passato.Substring(passato.Length-1300);
   Riga("TU",domanda);q.Clear();
-  var refs=schede.Take(3).ToArray();
+  if(Teco(domanda)){
+   Riga("TECNIQ   /   VERIFICA MODELLO",attesaTeco?"Qual è il codice esatto della valvola TECO? Cerca la sigla sul corpo o sulla confezione. Per valutare la posa esterna serve anche sapere se la pioggia la colpisce direttamente. Ho una scheda specifica solo per R2.":schede[0][4]+" Apri il documento TECO nella colonna sinistra.");
+   File.WriteAllText(storico,chat.Text);return;
+  }
+  var refs=schede.Where(r=>!Pagamento(r)).Take(3).ToArray();
+  if(refs.Length==0&&schede.Length>0){Riga("SINTESI INTERNA   /   TESTO INTEGRALE NON DISPONIBILE",schede[0][4]);return;}
   string contesto=String.Join("\n",refs.Select(r=>r[2]+" — "+r[4]));
   if(!pronto){Riga("SOLO SCHEDE",refs.Length>0?contesto:"Nessuna scheda pertinente. Configura Qwen per la chat.");return;}
   Blocco(true);string prima=stato.Text;stato.Text="Qwen sta preparando la risposta…";
   try{
-   string s=await Task.Run(()=>Risposta(domanda,contesto,passato,480));
-   Riga("TECNIQ   /   IA",s);
+   Riga("TECNIQ   /   IA","");var timer=Stopwatch.StartNew();
+   await Task.Run(()=>Risposta(domanda,contesto,passato,360,piece=>Invoke(new Action(()=>{chat.SelectionStart=chat.TextLength;chat.SelectionColor=Color.White;chat.AppendText(piece);chat.ScrollToCaret();}))));
+   chat.AppendText("\n\n");prima=prima.Split('|')[0].Trim()+" | "+timer.Elapsed.TotalSeconds.ToString("0.0")+" s";
    Riga("SCHEDE PROPOSTE  •  DA VERIFICARE",refs.Length==0?"Nessun riscontro locale":String.Join("  ·  ",refs.Select(r=>r[2])));
    File.WriteAllText(storico,chat.Text);
   }catch(Exception ex){Riga("ERRORE",ex.Message+" Puoi riavviare il modello con Configura.");}
   finally{stato.Text=prima;Blocco(false);q.Focus();}
  }
  TecniQ(){
-  Text="TecniQ   /   0.2.0 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
+  Text="TecniQ   /   0.2.1 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
   ClientSize=new Size(1020,660);MinimumSize=Size;StartPosition=FormStartPosition.CenterScreen;
   var logo=A(new Label(),22,12,230,50,"TecniQ");logo.Font=new Font(Font.FontFamily,23,FontStyle.Bold);logo.ForeColor=menta;logo.BackColor=sfondo;
   stato=A(new Label(),280,23,715,25,"Rilevamento hardware…");stato.BackColor=sfondo;stato.ForeColor=menta;
@@ -102,10 +129,13 @@ partial class TecniQ : Form {
   avvia=A(new Button(),22,119,235,36,"Configura Qwen");avvia.Click+=Configura;
   var pc=A(new Label(),22,168,235,95,"");pc.BackColor=sfondo;
   A(new Button(),22,270,235,34,"Tutte le schede").Click+=delegate{Lista("");};
-  elenco=A(new ListBox(),22,315,235,164,"");elenco.HorizontalScrollbar=true;elenco.BorderStyle=BorderStyle.None;
-  A(new Button(),22,485,235,34,"Leggi scheda").Click+=delegate{if(elenco.SelectedIndex>=0){var r=schede[elenco.SelectedIndex];MessageBox.Show(r[4],r[2]);}};
-  A(new Button(),22,526,235,34,"Apri fonte ufficiale").Click+=delegate{if(elenco.SelectedIndex>=0)try{Process.Start(schede[elenco.SelectedIndex][5]);}catch{MessageBox.Show("Browser non disponibile.");}};
-  A(new Button(),22,584,235,42,"Cancella conversazione").Click+=delegate{if(!occupato&&MessageBox.Show("Eliminare anche la copia locale?","Cronologia",MessageBoxButtons.YesNo)==DialogResult.Yes){File.Delete(storico);chat.Clear();Lista("");}};
+  elenco=A(new ListBox(),22,315,235,117,"");elenco.HorizontalScrollbar=true;elenco.BorderStyle=BorderStyle.None;
+  A(new Button(),22,438,235,34,"Leggi sintesi interna").Click+=delegate{if(elenco.SelectedIndex>=0){var r=schede[elenco.SelectedIndex];MessageBox.Show(r[4]+"\n\n"+(Pagamento(r)?"Testo integrale a pagamento, non incluso.":"Consulta il documento originale per approfondire."),r[1]);}};
+  doc=A(new Button(),22,480,235,34,"Consulta documento");
+  elenco.SelectedIndexChanged+=delegate{int i=elenco.SelectedIndex;if(i<0)return;doc.Enabled=true;doc.Text=Pagamento(schede[i])?"Catalogo a pagamento (€)":"Consulta documento gratuito";};
+  doc.Click+=delegate{int i=elenco.SelectedIndex;if(i<0)return;var r=schede[i];if(!Pagamento(r)||MessageBox.Show("Il testo integrale è a pagamento. Aprire il catalogo esterno?",r[2],MessageBoxButtons.YesNo)==DialogResult.Yes)Apri(r[5]);};
+  A(new Button(),22,524,235,34,"Cerca online per sito").Click+=delegate{Web();};
+  A(new Button(),22,584,235,42,"Cancella conversazione").Click+=delegate{if(!occupato&&MessageBox.Show("Eliminare anche la copia locale?","Cronologia",MessageBoxButtons.YesNo)==DialogResult.Yes){attesaTeco=false;File.Delete(storico);chat.Clear();Lista("");}};
   chat=A(new RichTextBox(),280,80,715,484,"");chat.ReadOnly=true;chat.BorderStyle=BorderStyle.None;chat.DetectUrls=false;chat.Font=new Font(Font.FontFamily,11);chat.Anchor=AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
   q=A(new TextBox(),280,588,588,40,"");q.Font=new Font(Font.FontFamily,13);q.MaxLength=1000;q.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
   invia=A(new Button(),881,580,114,42,"Invia");invia.Anchor=AnchorStyles.Bottom|AnchorStyles.Right;invia.BackColor=menta;invia.ForeColor=sfondo;invia.Click+=Chiedi;AcceptButton=invia;
