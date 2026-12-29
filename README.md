@@ -1,32 +1,28 @@
 # TecniQ per Windows
 
-Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.3.0 Alpha.
+Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.0 Alpha.
 
 ## Installazione
 
-1. Apri [la versione 0.3.0](https://github.com/SirColtri95/TecniQ/releases/tag/v0.3.0) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
+1. Apri [la versione 0.4.0](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.0) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
 2. Avvia il programma di installazione su Windows 10 o 11 x64 con .NET Framework 4.8. Non occorre installare Ollama.
 3. Al primo avvio controlla le dimensioni mostrate e conferma il download da Hugging Face. Se la connessione si interrompe, premi **Configura Qwen** per riprendere. Se rifiuti, puoi consultare le schede.
 4. Attendi lo stato “pronto”. Scrivi una domanda, poi una precisazione. Usa **Leggi sintesi interna** e **Consulta documento gratuito** per approfondire.
 
-## Consultazione delle fonti
+## Fonti e citazioni
 
-Archivio contiene 80 schede orientative, con filtro per settore e testo, incluse 46 voci di catalogo UNI e CEI [€]. Le norme integrali a pagamento non vengono elaborate. La voce Caso familiare è un precedente ministeriale storico. Per TECO K164 e R2 la chat mostra una sintesi locale dedicata.
+L’archivio contiene sintesi originali con collegamenti gratuiti, articoli italiani da [Normattiva Open Data](https://dati.normattiva.it/) e atti europei da [EUR-Lex](https://eur-lex.europa.eu/). Apri Archivio per filtrare per settore e cercare per riferimento, titolo o anteprima. Le voci [Testo] sono consultabili offline. Le voci [Sintesi] non includono il documento esterno.
 
-Attiva **Usa web** a ogni avvio per consultare le pagine HTML pubbliche correlate. Senza chiave il programma seleziona fino a due pagine già indicizzate. Una chiave Brave Search API facoltativa consente di cercarne altre inviando la domanda a Brave, con eventuali costi del servizio. La chiave resta in memoria. Sono accettati solo siti del catalogo pubblico. Fino a quattro richieste e due estratti per domanda. PDF, reindirizzamenti e pagine dinamiche possono richiedere consultazione manuale. Un estratto automatico non certifica pertinenza o vigenza. I link e gli estratti possono finire nella cronologia locale. Il pulsante Cerca online per sito apre separatamente Google nel browser. Per conservare i modelli installa sopra la versione precedente.
+I dati Normattiva sono attribuiti a Normattiva, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Il programma indicizza una selezione di articoli delle raccolte AKN e normalizza spazi e marcatori. Le copie XML sono nella cartella Biblioteca. Per EUR-Lex, © Unione europea, sono stati estratti testi italiani delle versioni pubblicate, non consolidate. Tabelle e allegati possono perdere formattazione. Verificare sempre sul portale ufficiale modifiche, vigenza ed eccezioni.
 
-## Come viene scelto Qwen3
+Per una domanda come «Chi rilascia la dichiarazione di conformità?» il programma seleziona il riferimento e riporta una frase dalla copia archiviata. L’individuazione del comma è automatica e può sbagliare. La spiegazione di Qwen non ha valore certificativo. Per la posa esposta alle intemperie della K164 la scheda del produttore non consente da sola un verdetto.
 
-La scelta iniziale è prudenziale. Con meno di 12 GB di RAM viene proposto 0,6B, da 12 GB 1,7B, da 16 GB con almeno 6000 MB video oppure 32 GB di RAM 4B, da 16 GB con almeno 12000 MB video 8B. La memoria video riportata da Windows può essere sottostimata. Puoi cambiare modello e premere Configura Qwen. La velocità dipende dal PC. In caso di problemi con Vulkan il programma riprova sulla CPU.
+## Web e dati locali
 
-Il motore llama.cpp è incluso. Le quantizzazioni GGUF Q4_K_M di Qwen3 sono distribuite da [Unsloth](https://huggingface.co/unsloth) e scaricate separatamente. Le revisioni e i valori SHA-256 sono in modelli.txt. La verifica avviene a download completato.
+La ricerca è automatica. A ogni invio TecniQ trasmette a Normattiva parole presenti nel vocabolario tecnico dell’archivio e cerca articoli per identificativo. Consulta anche pagine HTML pubbliche correlate. Non serve una chiave. Non inserire dati personali. Se mancano termini riconosciuti l’indice cerca «impianti edifici». Il pulsante di ricerca manuale usa Google separatamente nel browser.
 
-## Limiti e riservatezza
+Il confronto ignora spazi, maiuscole e punteggiatura. Una corrispondenza testuale non prova applicabilità al caso. I riscontri sono in %LOCALAPPDATA%\TecniQ\Riscontri. Trovi testi di articoli recuperati da Normattiva, metadati dei risultati e impronte degli estratti esterni. Le nuove versioni vengono conservate separatamente. La cronologia è in chiaro e si cancella dall’app. Disinstallando si rimuovono anche modelli e riscontri. Per aggiornare installa sopra la versione precedente.
 
-La chat usa una porzione della conversazione e fino a tre schede selezionate per parole chiave. Non legge automaticamente le pagine collegate. Le 80 schede non contengono i testi integrali UNI o CEI. Le fonti proposte possono non essere pertinenti. L’IA può sbagliare e non certifica la conformità. Rivolgiti a un professionista abilitato per le verifiche di sicurezza.
+## Compilazione
 
-Chat e modelli sono locali in %LOCALAPPDATA%\TecniQ. La cronologia della conversazione è in chiaro. Evita dati sensibili. Cancella conversazione elimina il file. La disinstallazione rimuove anche i modelli scaricati e la cronologia.
-
-## Sviluppo
-
-Su Windows x64, compila.cmd costruisce il programma ed esegue test di ricerca e selezione. Il flusso GitHub Actions usa PowerShell 7 e Inno Setup 6, scarica i motori ufficiali, prepara il catalogo, installa il programma e prova una generazione reale prima di disinstallare. Il test automatico verifica che il modello risponda, senza validare il contenuto tecnico.
+Genera Biblioteca con biblioteca.py (Python 3, requests e beautifulsoup4) oppure estrai Biblioteca.zip dalla release nella cartella del progetto. Avvia compila.cmd su Windows x64. La pubblicazione richiede la raccolta generata dal flusso fonti.yml e un identificativo di esecuzione valido.
