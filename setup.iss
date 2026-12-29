@@ -1,6 +1,6 @@
 [Setup]
 AppName=TecniQ
-AppVersion=0.2.1
+AppVersion=0.2.2
 DefaultDirName={localappdata}\Programs\TecniQ
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
