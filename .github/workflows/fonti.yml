@@ -1,26 +1,21 @@
-name: Controllo accessibilità fonti pubbliche
+name: Archivio Normattiva ed EUR-Lex
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/fonti.yml']
+    paths: ['.github/workflows/fonti.yml','biblioteca.py']
 permissions:
   contents: read
 jobs:
   verifica:
     runs-on: ubuntu-latest
+    timeout-minutes: 22
     steps:
-      - name: Controlla formati disponibili
-        run: |
-          python - <<'PY'
-          import requests
-          base='https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/'
-          import zipfile,io
-          for n in ['Testi Unici','Regolamenti ministeriali','Codici']:
-           try:
-            r=requests.get(base+'collections/download/collection-preconfezionata',params={'nome':n,'formato':'AKN','formatoRichiesta':'V'},timeout=90)
-            print('ESITO',n,r.status_code,len(r.content),r.content[:90])
-            z=zipfile.ZipFile(io.BytesIO(r.content))
-            print('ESITO',len(z.namelist()),z.namelist()[:3],[p for p in z.namelist() if '008G0060' in p or '01A12340' in p][:4])
-            print('ESITO',str(z.read(z.namelist()[0])[:450]))
-           except Exception as e: print('ESITO',e)
-          PY
+      - uses: actions/checkout@v4
+      - run: python -m pip install requests beautifulsoup4
+      - run: python biblioteca.py
+      - run: zip -qr Biblioteca.zip Biblioteca
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fonti
+          path: Biblioteca.zip
+          retention-days: 30
