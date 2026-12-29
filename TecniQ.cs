@@ -78,7 +78,63 @@ partial class TecniQ : Form {
   if(art.Success&&r.Length==8&&!etichetta.EndsWith("art. "+art.Groups[1].Value.ToLowerInvariant()))return 0;
   return peso;
  }
+ string contestoGas="";
+ static bool Rx(string q,string p){return Regex.IsMatch(q,p,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);}
+ static bool Allarme(string q){return Rx(q,@"\b(odore|puzza|fuga|perdita|perde|fuoriesce)\b.{0,28}\b(gas|metano|gpl)\b|\bgas\b.{0,20}\b(perde|fuoriesce|puzza)\b");}
+ static string Seguito(string attuale,string prima){
+  if(prima==""||attuale.Length>110||Rx(attuale,@"\b(acqua|idraulic\w*|elettric\w*|caldai\w*|teco|k164|scarico|cila|dico)\b"))return attuale;
+  if(Rx(attuale,@"\b(ape|multygas|giacomini|multigas|press\w*|filett\w*|traccia|sottotraccia|parete|perimetrale|interrat\w*|muro|rame|acciaio|pavimento|quindi|murare|coprirlo|scatola|ispezionabil\w*)\b")){
+   if(Rx(attuale,@"\b(ape|multygas|giacomini|multigas)\b"))prima=Regex.Replace(prima,@"(?i)\b(ape|multygas|giacomini|multigas)\b","");
+   return prima+" "+attuale;
+  }
+  return attuale;
+ }
+ static string[] CasiGas(string q){
+  if(Allarme(q))return new[]{"VVF • Casa sicura","Italgas • Pronto intervento"};
+  if(Rx(q,@"\b(gas|metano|gpl|caldaie)\b")&&Rx(q,@"\b(somm\w*|35\s*kw|portata termica complessiva)\b"))return new[]{"DM 8 novembre 2019 • art. 1"};
+  if(Rx(q,@"\bi\s*/?\s*40\b")&&Rx(q,@"gas|pdr|attivaz|modulo"))return new[]{"ARERA • I/40"};
+  if(!Rx(q,@"\b(gas|metano|gpl|multygas|multigas)\b")||!Rx(q,@"raccord|giunt|giunz|pressare|multistrato")||Rx(q,@"\b(csst|acciaio inox corrugato)\b"))return new string[0];
+  if(!Rx(q,@"multistrato|multygas|multigas"))return new[]{"materiale"};
+  bool ape=Rx(q,@"\b(ape|multygas)\b"),giac=Rx(q,@"\b(giacomini|multigas)\b");
+  if(ape&&!Rx(q,@"\bmultygas\b"))return new[]{"sistema"};
+  if(ape&&giac)return new[]{"confronto"};
+  if(Rx(q,@"attravers|passa attraverso"))return ape?new[]{"APE • Attraversamenti"}:new[]{"attraversamento"};
+  if(Rx(q,@"interrat|terreno|giardino"))return ape?new[]{"APE • Interrato"}:new[]{"interrato"};
+  if(Rx(q,@"transizion|rame|acciaio"))return ape?new[]{"APE • Transizione"}:new[]{"transizione"};
+  if(Rx(q,@"filett|smontabil|compressione"))return new[]{"filetto"};
+  if(!Rx(q,@"traccia|mura[rt]|mur[oi]\b|malta|intonaco|cemento|incass|parete"))return new[]{"posizione"};
+  if(ape&&Rx(q,@"\bmultygas\b"))return new[]{"APE • Multygas"};
+  if(giac&&Rx(q,@"\bmultigas\b")&&Rx(q,@"press|pinz"))return new[]{"Giacomini • Multigas"};
+  return new[]{"sistema"};
+ }
+ static string Indicazione(string q,string[] casi){
+  string id=casi[0];
+  if(id=="materiale")return "Qual è il materiale del tubo e quale raccordo usi? Le indicazioni per il multistrato non si trasferiscono al rame o al tubo corrugato.";
+  if(id=="filetto")return "Non usare le istruzioni di un raccordo a pressare per una giunzione filettata o smontabile. Prima di chiudere la traccia fai verificare codice del giunto, accessibilità e manuale del sistema da un installatore abilitato.";
+  if(id=="posizione")return "Il raccordo corre lungo una parete, attraversa un muro, è a vista o è interrato? Indica il sistema e se il giunto è a pressare o filettato.";
+  if(id=="confronto")return "Le due guide descrivono sistemi diversi. Confronta le schede a sinistra e specifica quale sistema è effettivamente installato.";
+  if(id=="sistema")return "Non chiudere la traccia finché non è verificato il giunto. Una tubazione continua e un raccordo sono casi diversi. Quali sono marca, serie e tipo di raccordo (a pressare o filettato)? La traccia corre lungo la parete o la attraversa?";
+  if(id=="attraversamento"||id=="interrato"||id=="transizione")return "Caso da verificare: "+id+". Non estendere le indicazioni di posa lungo la parete a questo tratto. Indica marca, serie e tipo di giunzione per verificare la documentazione.";
+  var r=dati.First(x=>x[2]==id);
+  if(id=="DM 8 novembre 2019 • art. 1")return r[4]+"\n\nArt. 1, comma 3, estratto: «unico impianto di portata termica pari alla somma delle portate termiche dei singoli apparecchi ivi installati». Servono le portate di targa, l’uso e la posizione di ciascun apparecchio.\n"+r[5];
+  if(id=="ARERA • I/40"||Allarme(q))return r[4]+"\n"+r[5];
+  return "Prima di chiudere la traccia fai verificare la corrispondenza tra il sistema installato e la guida.\n\n"+r[4]+"\n\nFonte del produttore • "+id+"\n"+r[5]+"\nQuesta guida non è il testo ufficiale UNI. Il caso non è certificato.";
+ }
+ static string[][] DocumentiGas(string[] casi){
+  var ids=casi[0]=="confronto"?new[]{"APE • Multygas","Giacomini • Multigas"}:casi;
+  return ids.SelectMany(id=>dati.Where(r=>r[2]==id)).ToArray();
+ }
+ static bool TestGas(){
+  string q="Posso mettere un raccordo multistrato gas sotto traccia?";
+  return CasiGas(q).Single()=="sistema"&&CasiGas(Seguito("Giacomini Multigas a pressare",q)).Single()=="Giacomini • Multigas"&&
+   CasiGas(Seguito("APE Multygas, attraversamento perimetrale",q)).Single()=="APE • Attraversamenti"&&
+   CasiGas(Seguito("È filettato",q)).Single()=="filetto"&&CasiGas(Seguito("E per acqua sanitaria?",q)).Length==0&&
+   CasiGas("Come sommo le portate delle caldaie a gas?").Single().StartsWith("DM 8")&&
+   CasiGas("Sento odore di gas dal raccordo").First()=="VVF • Casa sicura"&&
+   DocumentiGas(new[]{"confronto"}).Length==2&&CasiGas("Valvola TECO gas").Length==0;
+ }
  static string[][] Cerca(string q,int settore,string nome){
+  var casi=CasiGas(q);if(casi.Length>0)return DocumentiGas(casi);
   if(K164(q))return dati.Where(r=>r[2]=="TECO • K164").ToArray();
   if(Teco(q))return R2(q)?dati.Where(r=>r[2]=="TECO • R2").ToArray():new string[0][];
   if(q.Trim()=="")return dati.Take(50).ToArray();return dati.Select(r=>new{r,n=Punti(r,q)}).Where(x=>x.n>=3).OrderByDescending(x=>x.n).Take(24).Select(x=>x.r).ToArray();
@@ -91,6 +147,7 @@ partial class TecniQ : Form {
   vocabolario=new System.Collections.Generic.HashSet<string>(dati.SelectMany(r=>Termini(r[0]+" "+r[1]+" "+r[3]))); 
   if(args.Contains("--webtest")){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var test=RicercaWeb("TECO K164 gas",Cerca("K164",0,""),"");var art=Cerca("Chi rilascia la dichiarazione di conformità?",0,"").First();var c=Citazione(art,"chi rilascia la dichiarazione di conformità?");File.WriteAllText("esito-web.txt",test[0]+"\nESITO DICO "+(c==null?Corpo(art).Substring(0,100):c[0]+" "+c[1].Substring(0,Math.Min(95,c[1].Length))));if(c==null||!Corpo(art).Contains(c[1].TrimEnd('…'))||!Norm(c[1]).Contains("impresainstallatrice")||!Norm(c[1]).Contains("dichiarazionediconformit"))return 11;return 0;}
   if(args.Contains("--test")){
+   if(!TestGas())return 12;
    if(Verdetto("K164")||!Verdetto("Ma quindi è fuori norma?")||Verdetto("Come funziona una pompa di calore?"))return 7;
    if(Cerca("K-164",0,"").Single()[2]!="TECO • K164"||Ammesso("https://store.uni.com/test")||!Ammesso("https://www.tecosrl.it/catalogo/k164")||Estratto("<script>K164</script><p>K164 rubinetto di intercettazione gas da incasso.</p>","K164").Length<25)return 8;
    if(dati.Length<150||dati.Any(Pagamento)||!dati.Any(r=>r.Length==8&&r[2].Contains("37/2008 art. 7"))||Cerca("valvola TECO gas esterno",0,"").Length!=0||Cerca("TECO R2",0,"").Single()[2]!="TECO • R2")return 6;
@@ -328,6 +385,13 @@ partial class TecniQ : Form {
  async void Chiedi(object sender,EventArgs e){
   string domanda=q.Text.Trim();if(occupato||domanda=="")return;
   string originale=domanda;
+  domanda=Seguito(domanda,contestoGas);
+  var casi=CasiGas(domanda);
+  contestoGas=casi.Length>0&&!Allarme(domanda)&&!casi[0].StartsWith("DM ")&&!casi[0].StartsWith("ARERA")&&domanda.Length<700?domanda:"";
+  if(casi.Length>0){ultimo="";attesaTeco=false;}
+  if(Allarme(domanda)){
+   Lista(domanda);q.Clear();Riga("TU",originale);Riga("POSSIBILE EMERGENZA • NON ATTENDERE LA CHAT",Indicazione(domanda,casi));return;
+  }
   if(ultimo!=""&&!K164(domanda)&&!R2(domanda)&&Regex.IsMatch(domanda,@"(?i)^(ma |e |quindi |allora |è |posso |se |all.esterno|sotto )")&&domanda.Length<90&&!Regex.IsMatch(domanda,@"(?i)\b(altro|altra|bosch|cavo|bagno|cila|scarico|prese|presa|caldaia)\b"))domanda=ultimo+" "+domanda;
   if(attesaTeco&&R2(domanda))domanda="TECO gas "+domanda;
   ultimo=K164(domanda)?"TECO K164":R2(domanda)?"TECO R2":"";
@@ -345,6 +409,10 @@ partial class TecniQ : Form {
    }catch{Riga("WEB","Consultazione non riuscita.");}finally{Blocco(false);stato.Text=old;}
   }
   if(riscontro!="")Riga("CONTROLLO WEB",riscontro.Split('\n')[0]);
+  if(casi.Length>0){
+   Riga(schede.Length>0?"TECNIQ   /   GAS":"DATI NECESSARI   /   GAS",Indicazione(domanda,casi));
+   File.WriteAllText(storico,chat.Text);return;
+  }
   if(K164(domanda)||(Teco(domanda)&&R2(domanda))){
    Riga("SCHEDA LOCALE   /   "+schede[0][2],schede[0][4]+"\nFonte del produttore: "+schede[0][5]+"\nNon è una dichiarazione di conformità.");File.WriteAllText(storico,chat.Text);return;
   }
@@ -407,7 +475,7 @@ partial class TecniQ : Form {
  }
  TecniQ(){
   DoubleBuffered=true;
-  Text="TecniQ   /   0.4.1 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
+  Text="TecniQ   /   0.4.2 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
   ClientSize=new Size(1020,660);MinimumSize=Size;StartPosition=FormStartPosition.CenterScreen;
   var logo=A(new Label(),22,12,230,50,"TecniQ");logo.Font=new Font(Font.FontFamily,23,FontStyle.Bold);logo.ForeColor=menta;logo.BackColor=sfondo;
   stato=A(new Label(),280,23,390,25,"Rilevamento hardware…");stato.BackColor=sfondo;stato.ForeColor=menta;
@@ -424,7 +492,7 @@ partial class TecniQ : Form {
   elenco.SelectedIndexChanged+=delegate{int i=elenco.SelectedIndex;if(i<0)return;doc.Enabled=true;doc.Text="Consulta documento gratuito";};
   doc.Click+=delegate{int i=elenco.SelectedIndex;if(i<0)return;var r=schede[i];Apri(r[5]);};
   A(new Button(),22,524,235,34,"Cerca online per sito").Click+=delegate{Web();};
-  A(new Button(),22,584,235,42,"Cancella conversazione").Click+=delegate{if(!occupato&&MessageBox.Show("Eliminare anche la copia locale?","Cronologia",MessageBoxButtons.YesNo)==DialogResult.Yes){ultimo="";attesaTeco=false;File.Delete(storico);chat.Clear();Lista("");}};
+  A(new Button(),22,584,235,42,"Cancella conversazione").Click+=delegate{if(!occupato&&MessageBox.Show("Eliminare anche la copia locale?","Cronologia",MessageBoxButtons.YesNo)==DialogResult.Yes){contestoGas="";ultimo="";attesaTeco=false;File.Delete(storico);chat.Clear();Lista("");}};
   chat=A(new RichTextBox(),280,80,715,484,"");chat.ReadOnly=true;chat.BorderStyle=BorderStyle.None;chat.DetectUrls=false;chat.Font=new Font(Font.FontFamily,11);chat.Anchor=AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
   q=A(new TextBox(),280,588,588,40,"");q.Font=new Font(Font.FontFamily,13);q.MaxLength=1000;q.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
   invia=A(new Button(),881,580,114,42,"Invia");invia.Anchor=AnchorStyles.Bottom|AnchorStyles.Right;invia.BackColor=menta;invia.ForeColor=sfondo;invia.Click+=Chiedi;AcceptButton=invia;
