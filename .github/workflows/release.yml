@@ -23,6 +23,11 @@ jobs:
           Write-Host "FONTI in indice" (Get-Content Biblioteca/indice.txt).Count
       - name: Compila e verifica
         run: .\compila.cmd
+      - name: Controlla entrambe le parti e i supplementi della Gazzetta
+        run: |
+          $p=Start-Process .\TecniQ.exe -ArgumentList '--storico' -Wait -WindowStyle Hidden -PassThru
+          Get-Content verifica-storico.txt
+          if ($p.ExitCode) {throw 'Archivio storico incompleto'}
       - name: Verifica accesso TECO
         run: |
           $verifica=Start-Process .\TecniQ.exe -ArgumentList '--webtest' -Wait -WindowStyle Hidden -PassThru
@@ -33,4 +38,4 @@ jobs:
         run: .\prepara.ps1
       - name: Pubblica versione preliminare
         run: |
-          gh release create v0.4.2 TecniQ-Setup.exe SHA256.txt modelli.txt Biblioteca.zip --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.4.2 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Modulo gas con casi guidati per raccordi multistrato, attraversamenti e portata termica. Citazioni estratte dai testi locali e spiegazione in italiano. Ricerca automatica online per termini tecnici, salvataggio dei riscontri in locale. Verificare sempre ambito e vigenza delle fonti. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
+          gh release create v0.4.3 TecniQ-Setup.exe SHA256.txt modelli.txt Biblioteca.zip --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.4.3 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Archivio storico UNI-CIG 7129 del 1992 con download diretto della Gazzetta alla prima apertura. Supplementi del 1993 e del 2006. Edizioni storiche separate dalle indicazioni attuali. Citazioni estratte dai testi locali e spiegazione in italiano. Ricerca automatica online per termini tecnici, salvataggio dei riscontri in locale. Verificare sempre ambito e vigenza delle fonti. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
