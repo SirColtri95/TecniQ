@@ -1,6 +1,6 @@
 [Setup]
 AppName=TecniQ
-AppVersion=0.3.0
+AppVersion=0.4.0
 DefaultDirName={localappdata}\Programs\TecniQ
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -14,6 +14,7 @@ UninstallDisplayIcon={app}\TecniQ.exe
 [Languages]
 Name: "it"; MessagesFile: "compiler:Languages\Italian.isl"
 [Files]
+Source: "Biblioteca\*"; DestDir: "{app}\Biblioteca"; Flags: ignoreversion recursesubdirs
 Source: "TecniQ.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "modelli.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
@@ -25,5 +26,6 @@ Name: "{autodesktop}\TecniQ"; Filename: "{app}\TecniQ.exe"
 [Run]
 Filename: "{app}\TecniQ.exe"; Flags: nowait skipifsilent
 [UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\TecniQ\Riscontri"
 Type: filesandordirs; Name: "{localappdata}\TecniQ\Modelli"
 Type: files; Name: "{localappdata}\TecniQ\cronologia.txt"
