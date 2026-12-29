@@ -84,7 +84,7 @@ partial class TecniQ {
  static void Stop(){
   try{if(server!=null&&!server.HasExited)server.Kill();}catch{}server=null;
  }
- static string Api(string path,string body){
+ static string Api(string path,string body,Action<string> mostra=null){
   var req=(HttpWebRequest)WebRequest.Create(url+path);req.Proxy=null;req.AllowAutoRedirect=false;
   req.Timeout=body==null?1800:240000;req.ReadWriteTimeout=req.Timeout;
   req.Headers["Authorization"]="Bearer "+key;
@@ -93,7 +93,20 @@ partial class TecniQ {
    var bytes=Encoding.UTF8.GetBytes(body);req.ContentLength=bytes.Length;
    using(var s=req.GetRequestStream())s.Write(bytes,0,bytes.Length);
   }
-  using(var r=req.GetResponse())using(var sr=new StreamReader(r.GetResponseStream()))return sr.ReadToEnd();
+  using(var r=req.GetResponse())using(var sr=new StreamReader(r.GetResponseStream())){
+   if(body==null)return sr.ReadToEnd();
+   var json=new JavaScriptSerializer();var testo=new StringBuilder();string line;
+   while((line=sr.ReadLine())!=null){
+    if(!line.StartsWith("data:"))continue;
+    var payload=line.Substring(5).Trim();if(payload=="[DONE]")break;
+    dynamic obj=json.DeserializeObject(payload);
+    if(obj["choices"].Length==0)continue;
+    var delta=(System.Collections.Generic.Dictionary<string,object>)obj["choices"][0]["delta"];
+    object piece;if(!delta.TryGetValue("content",out piece)||piece==null)continue;
+    testo.Append(piece);if(mostra!=null)mostra(piece.ToString());
+   }
+   return testo.ToString();
+  }
  }
  static void Avvia(int i,bool accel,CancellationToken cancel){
   Stop();
@@ -112,13 +125,12 @@ partial class TecniQ {
   }
   Stop();throw new Exception("Avvio di Qwen fallito. Prova il modello più piccolo.");
  }
- static string Risposta(string q,string contesto,string cronologia,int max){
+ static string Risposta(string q,string contesto,string cronologia,int max,Action<string> mostra=null){
   var json=new JavaScriptSerializer();
-  string body=json.Serialize(new{model="local",temperature=0.15,max_tokens=max,chat_template_kwargs=new{enable_thinking=false},
-   messages=new[]{new{role="system",content="Sei TecniQ. Rispondi in italiano semplice, massimo 130 parole. Spiega la ragione della risposta. Le schede sono solo orientative. Non inventare obblighi, articoli o misure. Non certificare la conformità. Se mancano dati chiedi modello e dettagli. Per gas, elettricità o strutture evita istruzioni operative e rimanda a un tecnico abilitato. Usa solo le schede per affermazioni normative. Se insufficienti dichiaralo.\n"+contesto},
+  string body=json.Serialize(new{stream=true,model="local",temperature=0.15,max_tokens=max,chat_template_kwargs=new{enable_thinking=false},
+   messages=new[]{new{role="system",content="Sei TecniQ. Non ripetere la domanda. Scrivi in testo semplice senza asterischi. Non citare norme UNI o CEI. Rispondi in italiano semplice, massimo 130 parole. Spiega la ragione della risposta. Le schede sono solo orientative. Non inventare obblighi, articoli o misure. Non certificare la conformità. Se mancano dati chiedi modello e dettagli. Per gas, elettricità o strutture evita istruzioni operative e rimanda a un tecnico abilitato. Usa solo le schede per affermazioni normative. Se insufficienti dichiaralo.\n"+contesto},
    new{role="user",content=cronologia+"\nDomanda attuale: "+q+" /no_think"}}});
-  dynamic obj=json.DeserializeObject(Api("/v1/chat/completions",body));
-  string s=obj["choices"][0]["message"]["content"];
+  string s=Api("/v1/chat/completions",body,mostra);
   if(String.IsNullOrWhiteSpace(s))throw new Exception("Risposta vuota. Riformula la domanda.");
   return s.Trim();
  }
