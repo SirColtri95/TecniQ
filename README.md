@@ -1,10 +1,10 @@
 # TecniQ per Windows
 
-Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.4 Alpha.
+Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.5 Alpha.
 
 ## Installazione
 
-1. Apri [la versione 0.4.4](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.4) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
+1. Apri [la versione 0.4.5](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.5) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
 2. Avvia il programma di installazione su Windows 10 o 11 x64 con .NET Framework 4.8. Non occorre installare Ollama.
 3. Al primo avvio controlla le dimensioni mostrate e conferma il download da Hugging Face. Se la connessione si interrompe, premi **Configura Qwen** per riprendere. Se rifiuti, puoi consultare le schede.
 4. Attendi lo stato “pronto”. Scrivi una domanda, poi una precisazione. Usa **Leggi sintesi interna** e **Consulta documento gratuito** per approfondire.
@@ -43,3 +43,7 @@ Il confronto ignora spazi, maiuscole e punteggiatura. Una corrispondenza testual
 ## Compilazione
 
 Genera Biblioteca con biblioteca.py (Python 3, requests e beautifulsoup4) oppure estrai Biblioteca.zip dalla release nella cartella del progetto. Avvia compila.cmd su Windows x64. La pubblicazione richiede la raccolta generata dal flusso fonti.yml oppure la copia allegata alla versione 0.4.1.
+
+## Climatizzazione ed elettrico
+
+9 schede clima con risposte mirate su libretto, controllo estivo, certificati e altri temi. 31 rimandi alle pagine UNAE sulla CEI 64-8, materiale formativo. La pagina UNI 10339 documenta il ritiro. Le sintesi sono locali e non costituiscono verifiche di conformità.
