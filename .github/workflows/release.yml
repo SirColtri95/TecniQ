@@ -3,20 +3,21 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/release.yml']
-    tags: ['v0.1.0']
+    paths: ['.github/workflows/release.yml', 'prepara.ps1']
 permissions:
   contents: write
 jobs:
   pubblica:
-    runs-on: windows-latest
+    runs-on: windows-2022
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - name: Compila e verifica
         run: .\compila.cmd
+      - name: Crea installer e prova Qwen su Windows
+        run: .\prepara.ps1
       - name: Pubblica versione preliminare
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          Compress-Archive TecniQ.exe,README.md TecniQ-Windows.zip
-          gh release create v0.1.0 TecniQ-Windows.zip --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.1.0 Alpha" --notes "Prima versione gratuita per Windows. Ricerca locale in 13 schede di 9 settori e collegamenti ufficiali. Testi UNI e CEI integrali esclusi."
+          gh release create v0.2.0 TecniQ-Setup.exe SHA256.txt modelli.txt --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.2.0 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Chat locale sperimentale, con schede orientative e collegamenti. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
