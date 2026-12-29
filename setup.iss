@@ -1,6 +1,6 @@
 [Setup]
 AppName=TecniQ
-AppVersion=0.4.2
+AppVersion=0.4.3
 DefaultDirName={localappdata}\Programs\TecniQ
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -26,6 +26,7 @@ Name: "{autodesktop}\TecniQ"; Filename: "{app}\TecniQ.exe"
 [Run]
 Filename: "{app}\TecniQ.exe"; Flags: nowait skipifsilent
 [UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\TecniQ\Storico7129"
 Type: filesandordirs; Name: "{localappdata}\TecniQ\Riscontri"
 Type: filesandordirs; Name: "{localappdata}\TecniQ\Modelli"
 Type: files; Name: "{localappdata}\TecniQ\cronologia.txt"
