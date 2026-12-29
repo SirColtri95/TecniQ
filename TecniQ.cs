@@ -133,11 +133,29 @@ partial class TecniQ : Form {
    CasiGas("Sento odore di gas dal raccordo").First()=="VVF • Casa sicura"&&
    DocumentiGas(new[]{"confronto"}).Length==2&&CasiGas("Valvola TECO gas").Length==0;
  }
+ static string Guida(string q){
+  q=q.ToLowerInvariant();
+  bool clima=Regex.IsMatch(q,@"climatizz|condizionat|raffresca|split\b|pompa di calore|clima\b");
+  if(Regex.IsMatch(q,@"10339|16798"))return "Ricambio aria";
+  if(Regex.IsMatch(q,@"en\s*378|r32\b|r290\b|refrigerant\w* infiamm"))return "Sicurezza del refrigerante";
+  if(Regex.IsMatch(q,@"f[ -]?gas|fluorurat|frigorist")||clima&&q.Contains("patentino"))
+   return Regex.IsMatch(q,@"banca dati|giorni|comunic|registr")?"Comunicazione intervento":"Certificati frigoristi";
+  if(clima){
+   if(q.Contains("libretto"))return "Libretto di impianto";
+   if(Regex.IsMatch(q,@"etichetta|ecodesign|\berp\b"))return "Etichetta energetica";
+   if(q.Contains("progett"))return "Progetto climatizzazione";
+   if(Regex.IsMatch(q,@"bollino|efficienza energetica|12\s*kw|controllo energetico"))return "Controllo estivo";
+   if(q.Contains("manutenz"))return "Manutenzione del clima";
+  }
+  if(Regex.IsMatch(q,@"bagno|doccia")&&Regex.IsMatch(q,@"pres[ae]\b|elettric|cei|701"))return "Bagno e doccia zona prese";
+  return "";
+ }
  static string[][] Cerca(string q,int settore,string nome){
   var casi=CasiGas(q);if(casi.Length>0)return DocumentiGas(casi);
   if(K164(q))return dati.Where(r=>r[2]=="TECO • K164").ToArray();
   if(Teco(q))return R2(q)?dati.Where(r=>r[2]=="TECO • R2").ToArray():new string[0][];
-  if(q.Trim()=="")return dati.Take(50).ToArray();return dati.Select(r=>new{r,n=Punti(r,q)}).Where(x=>x.n>=3).OrderByDescending(x=>x.n).Take(24).Select(x=>x.r).ToArray();
+  if(q.Trim()=="")return dati.Take(50).ToArray();var g=Guida(q);
+  return dati.Where(r=>r[1]==g&&g!="").Concat(dati.Select(r=>new{r,n=Punti(r,q)}).Where(x=>x.n>=3).OrderByDescending(x=>x.n).Take(24).Select(x=>x.r)).Distinct().Take(24).ToArray();
  }
  [STAThread] static int Main(string[] args){
   using(var s=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("fonti.txt")))
@@ -148,6 +166,7 @@ partial class TecniQ : Form {
   if(args.Contains("--storico")){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;return TestStorico();}
   if(args.Contains("--webtest")){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var test=RicercaWeb("TECO K164 gas",Cerca("K164",0,""),"");var art=Cerca("Chi rilascia la dichiarazione di conformità?",0,"").First();var c=Citazione(art,"chi rilascia la dichiarazione di conformità?");File.WriteAllText("esito-web.txt",test[0]+"\nESITO DICO "+(c==null?Corpo(art).Substring(0,100):c[0]+" "+c[1].Substring(0,Math.Min(95,c[1].Length))));if(c==null||!Corpo(art).Contains(c[1].TrimEnd('…'))||!Norm(c[1]).Contains("impresainstallatrice")||!Norm(c[1]).Contains("dichiarazionediconformit"))return 11;return 0;}
   if(args.Contains("--test")){
+   if(Cerca("Presa in bagno vicino alla doccia",0,"").First()[1]!="Bagno e doccia zona prese"||Cerca("Climatizzatore 12 kW bollino",0,"").First()[1]!="Controllo estivo"||Cerca("Banca dati F-Gas",0,"").First()[1]!="Comunicazione intervento")return 19;
    if(!TestCei())return 17;
    if(!TestGas())return 12;
    if(Verdetto("K164")||!Verdetto("Ma quindi è fuori norma?")||Verdetto("Come funziona una pompa di calore?"))return 7;
@@ -178,7 +197,7 @@ partial class TecniQ : Form {
  static bool K164(string q){return Regex.IsMatch(q,@"(?i)\bk[\s-]*164\b");}
  static bool Ammesso(string link){
   Uri u;
-  return Uri.TryCreate(link,UriKind.Absolute,out u)&&u.Scheme=="https"&&u.IsDefaultPort&&u.UserInfo==""&&
+  return Uri.TryCreate(link,UriKind.Absolute,out u)&&u.Scheme=="https"&&u.Host!="store.uni.com"&&u.IsDefaultPort&&u.UserInfo==""&&
    dati.Any(r=>!Pagamento(r)&&new Uri(r[5]).Host==u.Host)&&!u.AbsolutePath.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase);
  }
  static string LeggiUrl(string link,string key){
@@ -432,6 +451,12 @@ partial class TecniQ : Form {
   if(K164(domanda)||(Teco(domanda)&&R2(domanda))){
    Riga("SCHEDA LOCALE   /   "+schede[0][2],schede[0][4]+"\nFonte del produttore: "+schede[0][5]+"\nNon è una dichiarazione di conformità.");File.WriteAllText(storico,chat.Text);return;
   }
+  if(schede.Length>0&&Guida(domanda)!=""&&schede[0][1]==Guida(domanda)){
+   var guida=schede[0];
+   Riga("SINTESI   /   "+guida[2],guida[4]+"\n"+guida[5]);
+   if(contenuto.Contains("DIFFERENZE"))Riga("ATTENZIONE","Differenze online. Controlla la versione vigente prima di procedere.");
+   File.WriteAllText(storico,chat.Text);return;
+  }
   if(Verdetto(domanda)&&!schede.Any(r=>r.Length==8&&r[7]!="")&&!Regex.IsMatch(domanda,@"(?i)dichiarazione (di )?conformit") ){
    Riga("VERIFICA NECESSARIA","Non posso stabilire se l’installazione sia a norma. L’assenza di una fonte non dimostra un divieto. Servono la documentazione della variante esatta e le condizioni di posa. Fai verificare il caso da un tecnico abilitato.");
    File.WriteAllText(storico,chat.Text);return;
@@ -491,7 +516,7 @@ partial class TecniQ : Form {
  }
  TecniQ(){
   DoubleBuffered=true;
-  Text="TecniQ   /   0.4.4 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
+  Text="TecniQ   /   0.4.5 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
   ClientSize=new Size(1020,660);MinimumSize=Size;StartPosition=FormStartPosition.CenterScreen;
   var logo=A(new Label(),22,12,230,50,"TecniQ");logo.Font=new Font(Font.FontFamily,23,FontStyle.Bold);logo.ForeColor=menta;logo.BackColor=sfondo;
   stato=A(new Label(),280,23,390,25,"Rilevamento hardware…");stato.BackColor=sfondo;stato.ForeColor=menta;
