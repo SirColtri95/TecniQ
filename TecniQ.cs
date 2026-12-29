@@ -145,6 +145,7 @@ partial class TecniQ : Form {
   var indice=Path.Combine(biblioteca,"indice.txt");
   if(File.Exists(indice))dati=dati.Concat(File.ReadAllLines(indice).Select(l=>l.Split('|')).Where(r=>r.Length==8&&Regex.IsMatch(r[6],@"^atto\d+\.txt$"))).ToArray();
   vocabolario=new System.Collections.Generic.HashSet<string>(dati.SelectMany(r=>Termini(r[0]+" "+r[1]+" "+r[3]))); 
+  if(args.Contains("--storico")){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;return TestStorico();}
   if(args.Contains("--webtest")){ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;var test=RicercaWeb("TECO K164 gas",Cerca("K164",0,""),"");var art=Cerca("Chi rilascia la dichiarazione di conformità?",0,"").First();var c=Citazione(art,"chi rilascia la dichiarazione di conformità?");File.WriteAllText("esito-web.txt",test[0]+"\nESITO DICO "+(c==null?Corpo(art).Substring(0,100):c[0]+" "+c[1].Substring(0,Math.Min(95,c[1].Length))));if(c==null||!Corpo(art).Contains(c[1].TrimEnd('…'))||!Norm(c[1]).Contains("impresainstallatrice")||!Norm(c[1]).Contains("dichiarazionediconformit"))return 11;return 0;}
   if(args.Contains("--test")){
    if(!TestGas())return 12;
@@ -320,7 +321,9 @@ partial class TecniQ : Form {
    settore.SelectedIndexChanged+=filtra;filtro.TextChanged+=filtra;
    var cartella=new Button{Left=12,Top=437,Width=260,Height=40,Text="Apri riscontri locali"};
    cartella.Click+=delegate{try{Directory.CreateDirectory(cache);Process.Start(cache);}catch{MessageBox.Show("Cartella non disponibile.");}};
-   f.Controls.AddRange(new Control[]{settore,filtro,risultati,sintesi,link,cartella});filtra(null,null);f.ShowDialog(this);
+   var storicoGas=new Button{Left=284,Top=437,Width=187,Height=40,Text="UNI 7129 • Storico"};
+   storicoGas.Click+=delegate{Storico7129("");};
+   f.Controls.AddRange(new Control[]{settore,filtro,risultati,sintesi,link,cartella,storicoGas});filtra(null,null);f.ShowDialog(this);
   }
  }
  Button doc;bool attesaTeco;
@@ -384,6 +387,12 @@ partial class TecniQ : Form {
  }
  async void Chiedi(object sender,EventArgs e){
   string domanda=q.Text.Trim();if(occupato||domanda=="")return;
+  if(Storica(domanda)){
+   contestoGas="";ultimo="";attesaTeco=false;Riga("TU",domanda);q.Clear();
+   Riga("ARCHIVIO STORICO","Il testo del 1992 è storico. Le prescrizioni non vengono applicate automaticamente a impianti attuali. Per l’edizione 2001 apri il PDF del 2006.");
+   string termine=Regex.Match(domanda,@"(?i)ventilazione|aerazione|raccordi|tubazioni|camini|evacuazione|tenuta|intercettazione|apparecchi|sotto\s*traccia|giunzioni").Value;
+   Storico7129(termine);return;
+  }
   string originale=domanda;
   domanda=Seguito(domanda,contestoGas);
   var casi=CasiGas(domanda);
@@ -475,7 +484,7 @@ partial class TecniQ : Form {
  }
  TecniQ(){
   DoubleBuffered=true;
-  Text="TecniQ   /   0.4.2 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
+  Text="TecniQ   /   0.4.3 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
   ClientSize=new Size(1020,660);MinimumSize=Size;StartPosition=FormStartPosition.CenterScreen;
   var logo=A(new Label(),22,12,230,50,"TecniQ");logo.Font=new Font(Font.FontFamily,23,FontStyle.Bold);logo.ForeColor=menta;logo.BackColor=sfondo;
   stato=A(new Label(),280,23,390,25,"Rilevamento hardware…");stato.BackColor=sfondo;stato.ForeColor=menta;
@@ -491,8 +500,9 @@ partial class TecniQ : Form {
   doc=A(new Button(),22,480,235,34,"Consulta documento");
   elenco.SelectedIndexChanged+=delegate{int i=elenco.SelectedIndex;if(i<0)return;doc.Enabled=true;doc.Text="Consulta documento gratuito";};
   doc.Click+=delegate{int i=elenco.SelectedIndex;if(i<0)return;var r=schede[i];Apri(r[5]);};
-  A(new Button(),22,524,235,34,"Cerca online per sito").Click+=delegate{Web();};
-  A(new Button(),22,584,235,42,"Cancella conversazione").Click+=delegate{if(!occupato&&MessageBox.Show("Eliminare anche la copia locale?","Cronologia",MessageBoxButtons.YesNo)==DialogResult.Yes){contestoGas="";ultimo="";attesaTeco=false;File.Delete(storico);chat.Clear();Lista("");}};
+  A(new Button(),22,522,235,34,"UNI 7129 • Storico").Click+=delegate{Storico7129("");};
+  A(new Button(),22,561,235,32,"Cerca online per sito").Click+=delegate{Web();};
+  A(new Button(),22,600,235,36,"Cancella conversazione").Click+=delegate{if(!occupato&&MessageBox.Show("Eliminare anche la copia locale?","Cronologia",MessageBoxButtons.YesNo)==DialogResult.Yes){contestoGas="";ultimo="";attesaTeco=false;File.Delete(storico);chat.Clear();Lista("");}};
   chat=A(new RichTextBox(),280,80,715,484,"");chat.ReadOnly=true;chat.BorderStyle=BorderStyle.None;chat.DetectUrls=false;chat.Font=new Font(Font.FontFamily,11);chat.Anchor=AnchorStyles.Top|AnchorStyles.Bottom|AnchorStyles.Left|AnchorStyles.Right;
   q=A(new TextBox(),280,588,588,40,"");q.Font=new Font(Font.FontFamily,13);q.MaxLength=1000;q.Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Bottom;
   invia=A(new Button(),881,580,114,42,"Invia");invia.Anchor=AnchorStyles.Bottom|AnchorStyles.Right;invia.BackColor=menta;invia.ForeColor=sfondo;invia.Click+=Chiedi;AcceptButton=invia;
