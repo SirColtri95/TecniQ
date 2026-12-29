@@ -14,9 +14,9 @@ jobs:
           python - <<'PY'
           import requests
           base='https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/'
-          for url,params in [(base+'atto/dettaglio-atto-urn',{'urn':'urn:nir:stato:decreto.legislativo:2008-04-09;81~art89'}),(base+'ricerca/semplice',{'testoRicerca':'impianti','orderType':'recente','paginazione':{'paginaCorrente':1,'numeroElementiPerPagina':5}}),(base+'collections/collection-predefinite',None),('https://www.gazzettaufficiale.it/atto/serie_generale/caricaArticolo?art.versione=1&art.idGruppo=0&art.flagTipoArticolo=0&art.codiceRedazionale=008G0060&art.idArticolo=7&art.idSottoArticolo=1&art.idSottoArticolo1=10&art.dataPubblicazioneGazzetta=2008-03-12&art.progressivo=0',None),('https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32024R0573',None)]:
-           try:
-            r=requests.request('POST' if params else 'GET',url,json=params,timeout=12)
-            print('ESITO',r.status_code,len(r.content),r.text[:320],r.text.find('<pre'),r.text.find('conformit'))
-           except Exception as e: print('ESITO',e)
+          r=requests.get(base+'collections/collection-predefinite',timeout=25)
+          print("ESITO",[(x['nomeCollezione'],x['numeroAtti']) for x in r.json() if x['formatoCollezione']=='V'])
+          for urn in ['stato:decreto.del.presidente.della.repubblica:2001-06-06;380~art6bis','ministero.sviluppo.economico:decreto:2008-01-22;37~art7','stato:decreto.legislativo:2008-04-09;81~art89','stato:decreto.legislativo:2008-04-09;81']:
+           r=requests.post(base+'atto/dettaglio-atto-urn',json={'urn':'urn:nir:'+urn},timeout=30)
+           print("ESITO",urn,r.status_code,len(r.content),r.text[:150],r.text[-230:])
           PY
