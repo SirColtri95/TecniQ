@@ -1,13 +1,17 @@
 # TecniQ per Windows
 
-Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.1 Alpha.
+Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.2 Alpha.
 
 ## Installazione
 
-1. Apri [la versione 0.4.1](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.1) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
+1. Apri [la versione 0.4.2](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.2) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
 2. Avvia il programma di installazione su Windows 10 o 11 x64 con .NET Framework 4.8. Non occorre installare Ollama.
 3. Al primo avvio controlla le dimensioni mostrate e conferma il download da Hugging Face. Se la connessione si interrompe, premi **Configura Qwen** per riprendere. Se rifiuti, puoi consultare le schede.
 4. Attendi lo stato “pronto”. Scrivi una domanda, poi una precisazione. Usa **Leggi sintesi interna** e **Consulta documento gratuito** per approfondire.
+
+## Modulo gas
+
+Prova «Posso mettere un raccordo multistrato gas sotto traccia?» e specifica poi «Giacomini Multigas a pressare» oppure «APE Multygas, attraversamento perimetrale». Il riconoscimento usa parole chiave e tiene il contesto della posa per i chiarimenti brevi. Cancella la conversazione per azzerare il contesto. I documenti dei produttori descrivono solo i rispettivi sistemi e non sostituiscono le norme tecniche. Per domande sulla somma delle portate a gas viene proposto il DM 8 novembre 2019, art. 1. In caso di possibile fuga di gas viene mostrato un avviso locale senza attendere Internet o Qwen. Il rilevamento testuale non è un dispositivo di sicurezza.
 
 ## Fonti e citazioni
 
@@ -25,4 +29,4 @@ Il confronto ignora spazi, maiuscole e punteggiatura. Una corrispondenza testual
 
 ## Compilazione
 
-Genera Biblioteca con biblioteca.py (Python 3, requests e beautifulsoup4) oppure estrai Biblioteca.zip dalla release nella cartella del progetto. Avvia compila.cmd su Windows x64. La pubblicazione richiede la raccolta generata dal flusso fonti.yml e un identificativo di esecuzione valido.
+Genera Biblioteca con biblioteca.py (Python 3, requests e beautifulsoup4) oppure estrai Biblioteca.zip dalla release nella cartella del progetto. Avvia compila.cmd su Windows x64. La pubblicazione richiede la raccolta generata dal flusso fonti.yml oppure la copia allegata alla versione 0.4.1.
