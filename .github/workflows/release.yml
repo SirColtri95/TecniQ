@@ -6,6 +6,7 @@ on:
     paths: ['.github/workflows/release.yml', 'prepara.ps1']
 permissions:
   contents: write
+  actions: read
 jobs:
   pubblica:
     runs-on: windows-2022
@@ -14,14 +15,21 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Importa archivio normativo
+        run: |
+          gh run download 52606203397 -n fonti
+          if ($LASTEXITCODE) { throw 'Rigenerare la raccolta con biblioteca.py e aggiornare il numero della compilazione' }
+          Expand-Archive Biblioteca.zip -DestinationPath .
+          Write-Host "FONTI in indice" (Get-Content Biblioteca/indice.txt).Count
       - name: Compila e verifica
         run: .\compila.cmd
       - name: Verifica accesso TECO
         run: |
           Start-Process .\TecniQ.exe -ArgumentList '--webtest' -Wait -WindowStyle Hidden
           Get-Content esito-web.txt
+          if (!(Select-String -Quiet -Path esito-web.txt -Pattern 'ESITO DICO DM 37/2008 art. 7, comma 1')) {throw 'Citazione non confermata'}
       - name: Crea installer e prova Qwen su Windows
         run: .\prepara.ps1
       - name: Pubblica versione preliminare
         run: |
-          gh release create v0.3.0 TecniQ-Setup.exe SHA256.txt modelli.txt --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.3.0 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Archivio di 80 schede, consultazione web opzionale e scheda TECO K164. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
+          gh release create v0.4.0 TecniQ-Setup.exe SHA256.txt modelli.txt Biblioteca.zip --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.4.0 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Raccolta gratuita Normattiva ed EUR-Lex inclusa. Ricerca automatica online per termini tecnici, salvataggio dei riscontri in locale. Verificare sempre ambito e vigenza delle fonti. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
