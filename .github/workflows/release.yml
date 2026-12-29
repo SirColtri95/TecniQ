@@ -20,4 +20,4 @@ jobs:
         run: .\prepara.ps1
       - name: Pubblica versione preliminare
         run: |
-          gh release create v0.2.1 TecniQ-Setup.exe SHA256.txt modelli.txt --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.2.1 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Risposte progressive, 23 schede, ricerca guidata nel browser e cataloghi a pagamento segnalati. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
+          gh release create v0.2.2 TecniQ-Setup.exe SHA256.txt modelli.txt --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.2.2 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Risposta completa predefinita, visualizzazione progressiva opzionale a blocchi e controllo delle domande senza riscontri. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
