@@ -137,7 +137,7 @@ partial class TecniQ {
  static int Prova(){
   try{
    Leggi();Scarica(0,(p,t)=>{},CancellationToken.None);Avvia(0,false,CancellationToken.None);
-   var s=Risposta("Come si chiama il documento indicato nella scheda?",dati.First(x=>x[2]=="DM 37/2008 • art. 7")[4],"",100);
+   var s=Risposta("Chi rilascia la dichiarazione di conformità?",Citazione(dati.First(x=>x[2]=="DM 37/2008 art. 7"),"Chi rilascia la dichiarazione di conformità?")[1],"",140);
    File.WriteAllText("prova.txt",s);return s.Length>5?0:4;
   }catch(Exception e){File.WriteAllText("prova.txt",e.ToString());return 5;}finally{Stop();}
  }
