@@ -1,0 +1,22 @@
+name: Pubblica TecniQ
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+    tags: ['v0.1.0']
+permissions:
+  contents: write
+jobs:
+  pubblica:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila e verifica
+        run: .\compila.cmd
+      - name: Pubblica versione preliminare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive TecniQ.exe,README.md TecniQ-Windows.zip
+          gh release create v0.1.0 TecniQ-Windows.zip --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.1.0 Alpha" --notes "Prima versione gratuita per Windows. Ricerca locale in 13 schede di 9 settori e collegamenti ufficiali. Testi UNI e CEI integrali esclusi."
