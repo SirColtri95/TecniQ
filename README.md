@@ -1,17 +1,19 @@
 # TecniQ per Windows
 
-Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.2.2 Alpha.
+Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.3.0 Alpha.
 
 ## Installazione
 
-1. Apri [la versione 0.2.2](https://github.com/SirColtri95/TecniQ/releases/tag/v0.2.2) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
+1. Apri [la versione 0.3.0](https://github.com/SirColtri95/TecniQ/releases/tag/v0.3.0) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
 2. Avvia il programma di installazione su Windows 10 o 11 x64 con .NET Framework 4.8. Non occorre installare Ollama.
 3. Al primo avvio controlla le dimensioni mostrate e conferma il download da Hugging Face. Se la connessione si interrompe, premi **Configura Qwen** per riprendere. Se rifiuti, puoi consultare le schede.
 4. Attendi lo stato “pronto”. Scrivi una domanda, poi una precisazione. Usa **Leggi sintesi interna** e **Consulta documento gratuito** per approfondire.
 
 ## Consultazione delle fonti
 
-Le voci [€] aprono il catalogo solo dopo conferma. Le sintesi originali sono disponibili offline. La ricerca online invia le parole confermate a Google tramite il browser, con filtro per sito. I risultati non entrano nella chat. Per TECO gas la risposta guidata distingue la R2 dai modelli non documentati. Per impostazione predefinita la risposta appare completa. Attiva Mostra mentre scrive prima di inviare per visualizzare il testo a blocchi. In assenza di schede pertinenti la chat non interroga il modello. Chiudi la vecchia versione e installa sopra la precedente per conservare i modelli.
+Archivio contiene 80 schede orientative, con filtro per settore e testo, incluse 46 voci di catalogo UNI e CEI [€]. Le norme integrali a pagamento non vengono elaborate. La voce Caso familiare è un precedente ministeriale storico. Per TECO K164 e R2 la chat mostra una sintesi locale dedicata.
+
+Attiva **Usa web** a ogni avvio per consultare le pagine HTML pubbliche correlate. Senza chiave il programma seleziona fino a due pagine già indicizzate. Una chiave Brave Search API facoltativa consente di cercarne altre inviando la domanda a Brave, con eventuali costi del servizio. La chiave resta in memoria. Sono accettati solo siti del catalogo pubblico. Fino a quattro richieste e due estratti per domanda. PDF, reindirizzamenti e pagine dinamiche possono richiedere consultazione manuale. Un estratto automatico non certifica pertinenza o vigenza. I link e gli estratti possono finire nella cronologia locale. Il pulsante Cerca online per sito apre separatamente Google nel browser. Per conservare i modelli installa sopra la versione precedente.
 
 ## Come viene scelto Qwen3
 
@@ -21,7 +23,7 @@ Il motore llama.cpp è incluso. Le quantizzazioni GGUF Q4_K_M di Qwen3 sono dist
 
 ## Limiti e riservatezza
 
-La chat usa una porzione della conversazione e fino a tre schede selezionate per parole chiave. Non legge automaticamente le pagine collegate. Le 23 schede non contengono i testi integrali UNI o CEI. Le fonti proposte possono non essere pertinenti. L’IA può sbagliare e non certifica la conformità. Rivolgiti a un professionista abilitato per le verifiche di sicurezza.
+La chat usa una porzione della conversazione e fino a tre schede selezionate per parole chiave. Non legge automaticamente le pagine collegate. Le 80 schede non contengono i testi integrali UNI o CEI. Le fonti proposte possono non essere pertinenti. L’IA può sbagliare e non certifica la conformità. Rivolgiti a un professionista abilitato per le verifiche di sicurezza.
 
 Chat e modelli sono locali in %LOCALAPPDATA%\TecniQ. La cronologia della conversazione è in chiaro. Evita dati sensibili. Cancella conversazione elimina il file. La disinstallazione rimuove anche i modelli scaricati e la cronologia.
 
