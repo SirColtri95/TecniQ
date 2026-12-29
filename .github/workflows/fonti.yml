@@ -14,9 +14,13 @@ jobs:
           python - <<'PY'
           import requests
           base='https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/'
-          r=requests.get(base+'collections/collection-predefinite',timeout=25)
-          print("ESITO",[(x['nomeCollezione'],x['numeroAtti']) for x in r.json() if x['formatoCollezione']=='V'])
-          for urn in ['stato:decreto.del.presidente.della.repubblica:2001-06-06;380~art6bis','ministero.sviluppo.economico:decreto:2008-01-22;37~art7','stato:decreto.legislativo:2008-04-09;81~art89','stato:decreto.legislativo:2008-04-09;81']:
-           r=requests.post(base+'atto/dettaglio-atto-urn',json={'urn':'urn:nir:'+urn},timeout=30)
-           print("ESITO",urn,r.status_code,len(r.content),r.text[:150],r.text[-230:])
+          import zipfile,io
+          for n in ['Testi Unici','Regolamenti ministeriali','Codici']:
+           try:
+            r=requests.get(base+'collections/download/collection-preconfezionata',params={'nome':n,'formato':'AKN','formatoRichiesta':'V'},timeout=90)
+            print('ESITO',n,r.status_code,len(r.content),r.content[:90])
+            z=zipfile.ZipFile(io.BytesIO(r.content))
+            print('ESITO',len(z.namelist()),z.namelist()[:3],[p for p in z.namelist() if '008G0060' in p or '01A12340' in p][:4])
+            print('ESITO',str(z.read(z.namelist()[0])[:450]))
+           except Exception as e: print('ESITO',e)
           PY
