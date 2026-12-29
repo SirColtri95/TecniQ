@@ -1,13 +1,22 @@
 # TecniQ per Windows
 
-Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.2 Alpha.
+Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.3 Alpha.
 
 ## Installazione
 
-1. Apri [la versione 0.4.2](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.2) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
+1. Apri [la versione 0.4.3](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.3) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
 2. Avvia il programma di installazione su Windows 10 o 11 x64 con .NET Framework 4.8. Non occorre installare Ollama.
 3. Al primo avvio controlla le dimensioni mostrate e conferma il download da Hugging Face. Se la connessione si interrompe, premi **Configura Qwen** per riprendere. Se rifiuti, puoi consultare le schede.
 4. Attendi lo stato “pronto”. Scrivi una domanda, poi una precisazione. Usa **Leggi sintesi interna** e **Consulta documento gratuito** per approfondire.
+
+## UNI 7129 • Storico
+
+Apri il pulsante nella barra laterale oppure scrivi «UNI 7129:1992 ventilazione». La prima apertura richiede Internet. Lascia aperta la finestra fino alla conferma della disponibilità offline. Il programma scarica direttamente dalla Gazzetta Ufficiale le due parti dell’allegato 1 al DM 21 aprile 1993 e i due supplementi grafici. La ricerca locale riguarda le due parti HTML del 1993. Usa Invio per l’occorrenza successiva. Le righe a video sono locali, per citare controlla il paragrafo e la pagina stampata. Controlla sempre nel PDF le figure, le formule e le tabelle.
+
+- [Supplemento ordinario 43 del 1993](https://www.gazzettaufficiale.it/eli/gu/1993/05/03/101/so/43/sg/pdf) — edizione 1992.
+- [Supplemento ordinario 97 del 2006](https://www.gazzettaufficiale.it/eli/gu/2006/04/15/89/so/97/sg/pdf) — contiene l’edizione 2001, consultabile nel lettore PDF.
+
+Le copie sono in %LOCALAPPDATA%\TecniQ\Storico7129 e sono rimosse dalla disinstallazione. Aggiorna ripete il download senza eliminare le copie precedenti se una richiesta fallisce. Il software non distribuisce nel repository i testi UNI. Non usa le edizioni storiche come fonte di istruzioni per nuove installazioni. Non sono incluse le modifiche intermedie come testo coordinato.
 
 ## Modulo gas
 
