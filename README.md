@@ -1,10 +1,10 @@
 # TecniQ per Windows
 
-Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.6 Alpha.
+Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.4.7 Alpha.
 
 ## Installazione
 
-1. Apri [la versione 0.4.6](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.6) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
+1. Apri [la versione 0.4.7](https://github.com/SirColtri95/TecniQ/releases/tag/v0.4.7) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
 2. Avvia il programma di installazione su Windows 10 o 11 x64 con .NET Framework 4.8. Non occorre installare Ollama.
 3. Al primo avvio controlla le dimensioni mostrate e conferma il download da Hugging Face. Se la connessione si interrompe, apri **Modello** e scegli **Configura Qwen**.
 4. Scrivi la domanda e premi Invio. Per un prodotto specifica modello e condizioni di posa.
