@@ -17,9 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Importa archivio normativo
         run: |
-          gh run watch 52607013875 --interval 20 --exit-status
-          if ($LASTEXITCODE) {throw 'Archivio non disponibile'}
-          gh run download 52607013875 -n fonti
+          gh release download v0.4.1 -p Biblioteca.zip
           if ($LASTEXITCODE) { throw 'Rigenerare la raccolta con biblioteca.py e aggiornare il numero della compilazione' }
           Expand-Archive Biblioteca.zip -DestinationPath .
           Write-Host "FONTI in indice" (Get-Content Biblioteca/indice.txt).Count
@@ -35,5 +33,4 @@ jobs:
         run: .\prepara.ps1
       - name: Pubblica versione preliminare
         run: |
-          gh release edit v0.4.0 --notes "Versione preliminare superata. Correzione: la prima raccolta contiene 1209 articoli italiani da 15 atti. Il caricamento dei testi europei in questa versione non è riuscito."
-          gh release create v0.4.1 TecniQ-Setup.exe SHA256.txt modelli.txt Biblioteca.zip --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.4.1 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Archivio pubblico integrato. Citazioni estratte dai testi locali e spiegazione in italiano. Ricerca automatica online per termini tecnici, salvataggio dei riscontri in locale. Verificare sempre ambito e vigenza delle fonti. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
+          gh release create v0.4.2 TecniQ-Setup.exe SHA256.txt modelli.txt Biblioteca.zip --target "$env:GITHUB_SHA" --prerelease --title "TecniQ 0.4.2 Alpha" --notes "Scarica TecniQ-Setup.exe per Windows x64. Al primo avvio conferma il download di Qwen3. Modulo gas con casi guidati per raccordi multistrato, attraversamenti e portata termica. Citazioni estratte dai testi locali e spiegazione in italiano. Ricerca automatica online per termini tecnici, salvataggio dei riscontri in locale. Verificare sempre ambito e vigenza delle fonti. Chiudi la versione precedente prima di aggiornare. Verifica le risposte prima di utilizzarle. Installer senza firma digitale."
