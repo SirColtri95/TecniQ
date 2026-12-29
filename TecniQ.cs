@@ -31,6 +31,7 @@ partial class TecniQ : Form {
   using(var s=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("fonti.txt")))
    dati=s.ReadToEnd().Split(new[]{'\n'},StringSplitOptions.RemoveEmptyEntries).Select(l=>l.Trim().Split('|')).ToArray();
   if(args.Contains("--test")){
+   if(!Verdetto("K164")||!Verdetto("Ma quindi è fuori norma?")||Verdetto("Come funziona una pompa di calore?"))return 7;
    if(dati.Length!=23||dati.Count(Pagamento)!=6||Cerca("valvola TECO gas esterno",0,"").Length!=0||Cerca("TECO R2",0,"").Single()[2]!="TECO • R2")return 6;
    if(dati.Any(r=>r.Length!=6||new Uri(r[5]).Scheme!="https")||dati.Select(r=>r[0]).Distinct().Count()!=9)return 1;
    foreach(var t in new[]{"scarico wc|Scarichi","presa in bagno|Bagni","chi rilascia la dichiarazione|Chi","terminale vicino alla finestra|Terminali"})
@@ -69,6 +70,23 @@ partial class TecniQ : Form {
  }
  string[][] schede;bool pronto,occupato;CancellationTokenSource token=new CancellationTokenSource();
  string storico=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"TecniQ","cronologia.txt");
+ CheckBox progressiva;
+ [System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+ static extern IntPtr SendMessage(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp);
+ static bool Verdetto(string testo){
+  return Regex.IsMatch(testo,@"(?i)\b(k[\s-]*164|fuori\s+norma|a\s+norma|conform\w*|vietat\w*|ammess\w*|regolar[ei])\b");
+ }
+ void Scrivi(StringBuilder buffer){
+  if(IsDisposed||chat.IsDisposed||!chat.Visible)return;
+  string blocco;
+  lock(buffer){if(buffer.Length==0)return;blocco=buffer.ToString();buffer.Clear();}
+  var h=chat.Handle;
+  SendMessage(h,11,IntPtr.Zero,IntPtr.Zero);
+  try{
+   chat.Select(chat.TextLength,0);chat.SelectionColor=Color.White;
+   chat.SelectedText=blocco;chat.ScrollToCaret();
+  }finally{SendMessage(h,11,new IntPtr(1),IntPtr.Zero);chat.Invalidate();}
+ }
  void Riga(string chi,string testo){
   chat.SelectionStart=chat.TextLength;chat.SelectionColor=menta;chat.AppendText(chi+"\n");
   chat.SelectionColor=Color.White;chat.AppendText(testo+"\n\n");chat.ScrollToCaret();
@@ -78,7 +96,7 @@ partial class TecniQ : Form {
   doc.Enabled=false;doc.Text="Nessun documento";foreach(var r in schede)elenco.Items.Add((Pagamento(r)?"[€] ":"")+r[2]);
   if(schede.Length>0)elenco.SelectedIndex=0;
  }
- void Blocco(bool b){occupato=b;modello.Enabled=avvia.Enabled=invia.Enabled=!b;}
+ void Blocco(bool b){occupato=b;progressiva.Enabled=!b;modello.Enabled=avvia.Enabled=invia.Enabled=!b;}
  async void Configura(object sender,EventArgs e){
   if(occupato||modello.SelectedIndex<0)return;
   int i=modello.SelectedIndex;
@@ -101,18 +119,31 @@ partial class TecniQ : Form {
   attesaTeco=Teco(domanda)&&!R2(domanda);
   Lista(domanda);string passato=chat.Text;if(passato.Length>1300)passato=passato.Substring(passato.Length-1300);
   Riga("TU",domanda);q.Clear();
+  if(Verdetto(domanda)&&!Regex.IsMatch(domanda,@"(?i)dichiarazione (di )?conformit") ){
+   Riga("VERIFICA NECESSARIA","Non posso stabilire se l’installazione sia a norma. L’assenza di una fonte non dimostra un divieto. Servono la documentazione della variante esatta e le condizioni di posa. Fai verificare il caso da un tecnico abilitato.");
+   File.WriteAllText(storico,chat.Text);return;
+  }
   if(Teco(domanda)){
    Riga("TECNIQ   /   VERIFICA MODELLO",attesaTeco?"Qual è il codice esatto della valvola TECO? Cerca la sigla sul corpo o sulla confezione. Per valutare la posa esterna serve anche sapere se la pioggia la colpisce direttamente. Ho una scheda specifica solo per R2.":schede[0][4]+" Apri il documento TECO nella colonna sinistra.");
    File.WriteAllText(storico,chat.Text);return;
   }
   var refs=schede.Where(r=>!Pagamento(r)).Take(3).ToArray();
   if(refs.Length==0&&schede.Length>0){Riga("SINTESI INTERNA   /   TESTO INTEGRALE NON DISPONIBILE",schede[0][4]);return;}
+  if(refs.Length==0){Riga("NESSUNA FONTE PERTINENTE","Non ho una scheda per questa domanda. Indica marca, modello e tipo di impianto oppure usa Cerca online per sito.");File.WriteAllText(storico,chat.Text);return;}
   string contesto=String.Join("\n",refs.Select(r=>r[2]+" — "+r[4]));
   if(!pronto){Riga("SOLO SCHEDE",refs.Length>0?contesto:"Nessuna scheda pertinente. Configura Qwen per la chat.");return;}
   Blocco(true);string prima=stato.Text;stato.Text="Qwen sta preparando la risposta…";
   try{
    Riga("TECNIQ   /   IA","");var timer=Stopwatch.StartNew();
-   await Task.Run(()=>Risposta(domanda,contesto,passato,360,piece=>Invoke(new Action(()=>{chat.SelectionStart=chat.TextLength;chat.SelectionColor=Color.White;chat.AppendText(piece);chat.ScrollToCaret();}))));
+   var buffer=new StringBuilder();
+   using(var tick=new System.Windows.Forms.Timer{Interval=160}){
+    tick.Tick+=delegate{Scrivi(buffer);};
+    if(progressiva.Checked)tick.Start();
+    try{await Task.Run(()=>Risposta(domanda,contesto,passato,360,piece=>{lock(buffer){buffer.Append(piece);}}));}
+    finally{tick.Stop();}
+    if(IsDisposed)return;
+    Scrivi(buffer);
+   }
    chat.AppendText("\n\n");prima=prima.Split('|')[0].Trim()+" | "+timer.Elapsed.TotalSeconds.ToString("0.0")+" s";
    Riga("SCHEDE PROPOSTE  •  DA VERIFICARE",refs.Length==0?"Nessun riscontro locale":String.Join("  ·  ",refs.Select(r=>r[2])));
    File.WriteAllText(storico,chat.Text);
@@ -120,10 +151,12 @@ partial class TecniQ : Form {
   finally{stato.Text=prima;Blocco(false);q.Focus();}
  }
  TecniQ(){
-  Text="TecniQ   /   0.2.1 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
+  DoubleBuffered=true;
+  Text="TecniQ   /   0.2.2 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
   ClientSize=new Size(1020,660);MinimumSize=Size;StartPosition=FormStartPosition.CenterScreen;
   var logo=A(new Label(),22,12,230,50,"TecniQ");logo.Font=new Font(Font.FontFamily,23,FontStyle.Bold);logo.ForeColor=menta;logo.BackColor=sfondo;
-  stato=A(new Label(),280,23,715,25,"Rilevamento hardware…");stato.BackColor=sfondo;stato.ForeColor=menta;
+  stato=A(new Label(),280,23,500,25,"Rilevamento hardware…");stato.BackColor=sfondo;stato.ForeColor=menta;
+  progressiva=A(new CheckBox(),795,18,200,30,"Mostra mentre scrive");progressiva.BackColor=sfondo;
   barra=A(new ProgressBar(),280,51,715,5,"");
   modello=A(new ComboBox(),22,80,235,32,"");modello.DropDownStyle=ComboBoxStyle.DropDownList;
   avvia=A(new Button(),22,119,235,36,"Configura Qwen");avvia.Click+=Configura;
