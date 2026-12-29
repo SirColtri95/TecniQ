@@ -1,17 +1,17 @@
 # TecniQ per Windows
 
-Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.2.1 Alpha.
+Assistente tecnico gratuito in italiano per edilizia, impianti e sicurezza. Versione 0.2.2 Alpha.
 
 ## Installazione
 
-1. Apri [la versione 0.2.1](https://github.com/SirColtri95/TecniQ/releases/tag/v0.2.1) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
+1. Apri [la versione 0.2.2](https://github.com/SirColtri95/TecniQ/releases/tag/v0.2.2) e scarica **TecniQ-Setup.exe**. Il programma non ha firma digitale. Il file SHA256.txt serve per controllare l’integrità.
 2. Avvia il programma di installazione su Windows 10 o 11 x64 con .NET Framework 4.8. Non occorre installare Ollama.
 3. Al primo avvio controlla le dimensioni mostrate e conferma il download da Hugging Face. Se la connessione si interrompe, premi **Configura Qwen** per riprendere. Se rifiuti, puoi consultare le schede.
 4. Attendi lo stato “pronto”. Scrivi una domanda, poi una precisazione. Usa **Leggi sintesi interna** e **Consulta documento gratuito** per approfondire.
 
 ## Consultazione delle fonti
 
-Le voci [€] aprono il catalogo solo dopo conferma. Le sintesi originali sono disponibili offline. La ricerca online invia le parole confermate a Google tramite il browser, con filtro per sito. I risultati non entrano nella chat. Per TECO gas la risposta guidata distingue la R2 dai modelli non documentati. Le altre risposte IA appaiono progressivamente. Chiudi la vecchia versione e installa sopra la precedente per conservare i modelli.
+Le voci [€] aprono il catalogo solo dopo conferma. Le sintesi originali sono disponibili offline. La ricerca online invia le parole confermate a Google tramite il browser, con filtro per sito. I risultati non entrano nella chat. Per TECO gas la risposta guidata distingue la R2 dai modelli non documentati. Per impostazione predefinita la risposta appare completa. Attiva Mostra mentre scrive prima di inviare per visualizzare il testo a blocchi. In assenza di schede pertinenti la chat non interroga il modello. Chiudi la vecchia versione e installa sopra la precedente per conservare i modelli.
 
 ## Come viene scelto Qwen3
 
