@@ -51,7 +51,9 @@ def unione(line):
         soup=BeautifulSoup(r.content,'html.parser',from_encoding='utf-8')
         for tag in soup(['script','style','nav']):tag.decompose()
         testo=soup.get_text('\n',strip=True)
-        if 'Articolo 1' not in testo or len(testo)<3500:return
+        if len(testo)<3500 or not re.search(r'articolo\s+1\b',testo,re.I):
+            print('UE esclusa',id,len(testo),testo[:50])
+            return
         return cat,tit,'UE '+id[1:5]+'/'+str(int(id[6:]))+' • '+id,k,u,testo,'EUR-Lex • Unione europea • versione pubblicata, non consolidata • testo estratto, consultare originale per tabelle e allegati'
     except Exception as e: print('UE',id,str(e)[:90])
 with ThreadPoolExecutor(3) as pool:
@@ -99,7 +101,10 @@ for col in ['Testi Unici','Regolamenti ministeriali','Regolamenti governativi','
             m=re.search(r'_(\d{8}_\d+)/(\d{4}-\d\d-\d\d)_([A-Za-z0-9]+)_',p)
             if not m or m[1] not in diz or m[1] in seen or not p.endswith('.xml'):continue
             cat,sigla,u,tag=diz[m[1]]
-            xml=ET.fromstring(z.read(p))
+            try:xml=ET.fromstring(z.read(p))
+            except ET.ParseError:
+                print('XML escluso',p,flush=True)
+                continue
             url='https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale='+m[3]+'&atto.dataPubblicazioneGazzetta='+m[2]
             fonte='Normattiva Open Data • CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ • estrazione testuale AKN, verificare tabelle e allegati sul portale • '+p
             start=len(righe)
