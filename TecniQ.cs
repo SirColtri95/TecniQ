@@ -154,6 +154,7 @@ partial class TecniQ : Form {
   var casi=CasiGas(q);if(casi.Length>0)return DocumentiGas(casi);
   if(K164(q))return dati.Where(r=>r[2]=="TECO • K164").ToArray();
   if(Teco(q))return R2(q)?dati.Where(r=>r[2]=="TECO • R2").ToArray():new string[0][];
+  if(Tubo(q)&&ElettricoCasa(q))return dati.Where(r=>r[2]=="GEWISS FK 15").ToArray();
   if(q.Trim()=="")return dati.Take(50).ToArray();var g=Guida(q);
   return dati.Where(r=>r[1]==g&&g!="").Concat(dati.Select(r=>new{r,n=Punti(r,q)}).Where(x=>x.n>=3).OrderByDescending(x=>x.n).Take(24).Select(x=>x.r)).Distinct().Take(24).ToArray();
  }
@@ -169,11 +170,18 @@ partial class TecniQ : Form {
    if(Cerca("Presa in bagno vicino alla doccia",0,"").First()[1]!="Bagno e doccia zona prese"||Cerca("Climatizzatore 12 kW bollino",0,"").First()[1]!="Controllo estivo"||Cerca("Banca dati F-Gas",0,"").First()[1]!="Comunicazione intervento")return 19;
    if(!TestCei())return 17;
    using(var ui=new TecniQ()){
-    ui.storico=Path.GetTempFileName();ui.Blocco(true);ui.contestoGas="gas";ui.ultimo="K164";ui.attesaTeco=true;
+    ui.Collega("Posso montare una Teco gas fuori al balcone?");ui.attesaTeco=true;ui.Collega("K164");ui.attesaTeco=false;
+    string pioggia=ui.Collega("non sotto una copertura ma neanche sotto la pioggia diretta");
+    if(!K164(pioggia)||!PerK164(pioggia).Contains("senza copertura")||Cerca(pioggia,0,"").Single()[2]!="TECO • K164")return 22;
+    string tubi=ui.Collega("quali corrugati devo usare?");
+    if(K164(tubi)||!Tubo(tubi)||ElettricoCasa(tubi))return 23;
+    tubi=ui.Collega("impianto elettrico di casa");
+    if(!PerTubo(tubi).Contains("750 N")||Cerca(tubi,0,"").Single()[2]!="GEWISS FK 15"||Tubo(ui.Collega("climatizzatore 12 kW")))return 24;
+    ui.tema="K164";ui.storico=Path.GetTempFileName();ui.Blocco(true);ui.contestoGas="gas";ui.ultimo="K164";ui.attesaTeco=true;
     ui.q.Text="prova";ui.Riga("TU","prova");ui.Riga("TecniQ","Risposta\nhttps://example.org/prova");
     if(ui.chat.Text.Contains("https")||!ui.chat.Text.Contains("Risposta")||ui.Controls.OfType<TextBox>().Count()!=1||ui.Controls.OfType<ListBox>().Any())return 20;
     File.WriteAllText(ui.storico,ui.chat.Text);ui.Azzera();
-    if(ui.sessione!=1||ui.chat.TextLength!=0||ui.q.TextLength!=0||File.Exists(ui.storico)||ui.attesaTeco||ui.ultimo!=""||ui.contestoGas!="")return 21;
+    if(ui.tema!=""||ui.sessione!=1||ui.chat.TextLength!=0||ui.q.TextLength!=0||File.Exists(ui.storico)||ui.attesaTeco||ui.ultimo!=""||ui.contestoGas!="")return 21;
    }
    if(!TestGas())return 12;
    if(Verdetto("K164")||!Verdetto("Ma quindi è fuori norma?")||Verdetto("Come funziona una pompa di calore?"))return 7;
@@ -200,7 +208,40 @@ partial class TecniQ : Form {
   return c;
  }
  RichTextBox chat;TextBox q;ComboBox modello;Label stato;Button invia,avvia;ProgressBar barra;
- string ultimo="";
+ string ultimo="",tema="";
+ static bool Tubo(string t){return Rx(t,@"\bcorrugat[io]\b")&&!Rx(t,@"\b(gas|inox|csst|acqua|idraulic\w*|scaric\w*)\b");}
+ static bool ElettricoCasa(string t){return Rx(t,@"elettric|cavi|fili|prese|luci|230\s*v");}
+ string Collega(string t){
+  string prima=tema;tema="";
+  if(Allarme(t))return t;
+  if(K164(t)||R2(t)||Teco(t)){
+   if(attesaTeco&&(K164(t)||R2(t)))t=prima+" "+t;
+   tema=t;return t;
+  }
+  if(Tubo(t)){tema=t;return t;}
+  if(prima!=""&&t.Length<300&&!Rx(t,@"\b(caldai\w*|climatizz\w*|cila|scarico|bosch|idraulic\w*|acqua|dico|altro|altra|condizionat\w*|fotovoltaic\w*|csst|inox)\b")){
+   bool riprendi=Tubo(prima)?!Rx(t,@"\bgas\b|quadro|differenziale|salvavita")&&Rx(t,@"elettric|abitazione|casa|domestic|pavimento|massetto|muratur|parete|soffitto|traccia|incass|estern|cav[io]|fili|mm|diametro|sezione|prese|luci|interrat|cartongesso|vista|giardino"):
+    !ElettricoCasa(t)&&!Rx(t,@"corrugat|cavo|bagno|caldaia|raccord|scaldacqua|contatore")&&Rx(t,@"pioggia|copert|balcone|ripar|intemperie|tettoia|estern|terrazzo|umidit|espost|facciata|acqua piovana|^((ma |e |quindi |allora |è |posso |se |sotto )|sì\b|no\b)");
+   if(riprendi){tema=prima+" "+t;if(tema.Length>850)tema=prima.Substring(0,350)+" "+t;return tema;}
+  }
+  return t;
+ }
+ static string PerK164(string t){
+  string limite="La scheda TECO indica che il box è a tenuta verso il muro. Questo dato non conferma la protezione dalla pioggia sul lato frontale.";
+  string azione="Prima di montarla, fai verificare all’installatore con TECO che il codice esatto sia adatto a questa esposizione. Non ho elementi per dichiarare la posa vietata o conforme.";
+  bool scoperta=Rx(t,@"senza (una )?copertura|non (è |e |sta )?(sotto (una |la )?)?copert|scopert");
+  bool indiretta=Rx(t,@"(?:non|neanche|nemmeno|senza|niente|nessuna|mai)\b[^.,;]{0,40}pioggia|pioggia (non|mai)|non (ci )?piove");
+  if(indiretta)return (scoperta?"Sul balcone senza copertura, anche se la pioggia non arriva direttamente,":"Anche senza pioggia diretta,")+" non darei per scontato che la K164 sia adatta. Conta anche se il vento può portare acqua sulla valvola.\n\n"+limite+"\n\n"+azione;
+  if(scoperta||Rx(t,@"pioggia|intemperie|tettoia|copertura|riparat"))return "Per la K164 la sola posizione sul balcone non basta per decidere. "+limite+"\n\n"+azione;
+  return "Per la K164, «leva esterna» descrive il comando. "+limite+"\n\nLa valvola è al coperto? Può bagnarsi quando piove con vento?";
+ }
+ static string PerTubo(string t){
+  if(!ElettricoCasa(t))return "Per quale impianto ti servono i corrugati? Ad esempio, per i cavi elettrici di casa o per un altro uso?";
+  if(Rx(t,@"interrat|giardino|estern|a vista|cartongesso|legno"))return "Per questa posa non basta scegliere un corrugato da incasso in muratura. Serve un prodotto dichiarato adatto all’ambiente e alle sollecitazioni del percorso. In che materiale passerà il tubo e sarà esposto ad acqua o urti?";
+  string esempio="Per i cavi elettrici di casa, se il percorso è incassato a parete o a pavimento, puoi valutare un corrugato pieghevole di classe media, ad esempio GEWISS FK 15 (EN 61386-22). I 750 N indicano la resistenza alla compressione del prodotto, non un obbligo per ogni impianto.";
+  return esempio+"\n\n"+(Rx(t,@"massetto|pavimento|muratur|parete|incass|traccia")?"Per il diametro servono numero e dimensioni esterne dei cavi, lunghezza del percorso e curve. Quanti cavi passeranno in ciascun tubo e di che tipo?":"Per scegliere anche il diametro, dimmi dove passeranno i tubi (parete, pavimento o altro) e quali cavi dovranno contenere.");
+ }
+
  static bool K164(string q){return Regex.IsMatch(q,@"(?i)\bk[\s-]*164\b");}
  static bool Ammesso(string link){
   Uri u;
@@ -396,7 +437,7 @@ partial class TecniQ : Form {
  int sessione;
  void Lista(string testo){schede=Cerca(testo,0,"");}
  void Azzera(){
-  sessione++;contestoGas="";ultimo="";attesaTeco=false;schede=new string[0][];
+  sessione++;contestoGas="";ultimo="";tema="";attesaTeco=false;schede=new string[0][];
   chat.Clear();chat.ClearUndo();q.Clear();q.ClearUndo();q.Focus();
   try{if(File.Exists(storico))File.Delete(storico);}
   catch(Exception){Riga("AVVISO","La chat è vuota, ma non riesco a cancellare la copia sul PC. Chiudi eventuali altre copie di TecniQ e riprova.");}
@@ -427,25 +468,24 @@ partial class TecniQ : Form {
  async void Chiedi(object sender,EventArgs e){
   int turno=sessione;string domanda=q.Text.Trim();if(occupato||domanda=="")return;
   if(ElettricoStorico(domanda)){
-   contestoGas="";ultimo="";attesaTeco=false;Riga("TU",domanda);q.Clear();
+   contestoGas="";ultimo="";tema="";attesaTeco=false;Riga("TU",domanda);q.Clear();
    var voce=VociCei(domanda)[0].Split('|');
    Riga("CEI 64-8   /   STORICO 2007",voce[1]+" • pagina PDF "+voce[0]+". Il riferimento è storico. Verifica l’edizione applicabile ai nuovi lavori.");
    File.WriteAllText(storico,chat.Text);return;
   }
   if(Storica(domanda)){
-   contestoGas="";ultimo="";attesaTeco=false;Riga("TU",domanda);q.Clear();
+   contestoGas="";ultimo="";tema="";attesaTeco=false;Riga("TU",domanda);q.Clear();
    Riga("ARCHIVIO STORICO","Il testo del 1992 è storico. Le prescrizioni non vengono applicate automaticamente a impianti attuali. Indica l’anno di realizzazione dell’impianto e cosa vuoi verificare.");File.WriteAllText(storico,chat.Text);return;
   }
   string originale=domanda;
-  domanda=Seguito(domanda,contestoGas);
+  domanda=Collega(domanda);if(!Tubo(domanda))domanda=Seguito(domanda,contestoGas);
   var casi=CasiGas(domanda);
   contestoGas=casi.Length>0&&!Allarme(domanda)&&!casi[0].StartsWith("DM ")&&!casi[0].StartsWith("ARERA")&&domanda.Length<700?domanda:"";
   if(casi.Length>0){ultimo="";attesaTeco=false;}
   if(Allarme(domanda)){
    Lista(domanda);q.Clear();Riga("TU",originale);Riga("POSSIBILE EMERGENZA • NON ATTENDERE LA CHAT",Indicazione(domanda,casi));return;
   }
-  if(ultimo!=""&&!K164(domanda)&&!R2(domanda)&&Regex.IsMatch(domanda,@"(?i)^(ma |e |quindi |allora |è |posso |se |all.esterno|sotto )")&&domanda.Length<90&&!Regex.IsMatch(domanda,@"(?i)\b(altro|altra|bosch|cavo|bagno|cila|scarico|prese|presa|caldaia)\b"))domanda=ultimo+" "+domanda;
-  if(attesaTeco&&R2(domanda))domanda="TECO gas "+domanda;
+  if(attesaTeco&&R2(domanda)&&!Teco(domanda))domanda="TECO gas "+domanda;
   ultimo=K164(domanda)?"TECO K164":R2(domanda)?"TECO R2":"";
   attesaTeco=Teco(domanda)&&ultimo=="";
   Lista(domanda);string passato=chat.Text;if(passato.Length>1300)passato=passato.Substring(passato.Length-1300);
@@ -461,13 +501,13 @@ partial class TecniQ : Form {
    }catch{contenuto="";}finally{Blocco(false);stato.Text=old;}
   }
   if(turno!=sessione||IsDisposed)return;
-  if(contenuto.Contains("DIFFERENZE")){Riga("TecniQ","Il testo online è diverso da quello che ho a disposizione. Non posso confermare quale indicazione valga per il tuo caso.");File.WriteAllText(storico,chat.Text);return;}
+  if(Tubo(domanda)&&casi.Length==0&&!K164(domanda)){Riga("TecniQ",PerTubo(domanda));File.WriteAllText(storico,chat.Text);return;}
   if(casi.Length>0){
    Riga(schede.Length>0?"TECNIQ   /   GAS":"DATI NECESSARI   /   GAS",Indicazione(domanda,casi));
    File.WriteAllText(storico,chat.Text);return;
   }
   if(K164(domanda)||(Teco(domanda)&&R2(domanda))){
-   Riga("TecniQ",K164(domanda)?"Se la K164 prende direttamente la pioggia, aspetta prima di montarla. TECO indica che la leva è esterna, ma questo descrive il comando e non conferma che la valvola possa stare alle intemperie.\n\nPer decidere serve la conferma di TECO per il codice esatto e il tipo di esposizione. La valvola sarebbe sotto una copertura o esposta alla pioggia?":schede[0][4]);File.WriteAllText(storico,chat.Text);return;
+   Riga("TecniQ",K164(domanda)?PerK164(domanda):schede[0][4]);File.WriteAllText(storico,chat.Text);return;
   }
   if(schede.Length>0&&Guida(domanda)!=""&&schede[0][1]==Guida(domanda)){
    var guida=schede[0];
@@ -490,7 +530,7 @@ partial class TecniQ : Form {
    var kw=Termini(domanda).Where(w=>w.Length>=4).ToArray();
    if(kw.Count(w=>prova[1].IndexOf(w,StringComparison.OrdinalIgnoreCase)>=0)<2)prova=null;
   }
-  if(prova!=null&&contenuto.Contains(fonte[2]+" • DIFFERENZE"))prova=null;
+  if(fonte!=null&&contenuto.Contains(fonte[2]+" • DIFFERENZE")){Riga("TecniQ","Ho trovato versioni diverse di "+fonte[2]+". Prima di applicare questa disposizione serve verificare quale versione vale per la data del lavoro.");File.WriteAllText(storico,chat.Text);return;}
 
   if(contenuto==""&&refs.Length==0){Riga("NESSUNA FONTE PERTINENTE","Mi serve qualche dettaglio in più. Di quale impianto si tratta e che intervento vuoi fare?");File.WriteAllText(storico,chat.Text);return;}
   string contesto=String.Join("\n",refs.Select(r=>r[2]+" — "+(r.Length==8?Passo(Testo(r),domanda):r[4])));
@@ -502,8 +542,6 @@ partial class TecniQ : Form {
   }
   if(prova!=null){
    contesto="Articolo disponibile in archivio: "+prova[0]+"\n"+prova[1]+"\n"+Passo(Corpo(fonte),domanda);
-  }else if(refs.Any(r=>r.Length==8&&r[7]!="")&&contenuto.Contains("DIFFERENZE")){
-   Riga("TESTI DIFFERENTI","Il confronto non conferma la copia locale. Controlla la versione vigente prima di decidere.");return;
   }else{
 
    if(Regex.IsMatch(domanda,@"(?i)\b(posso|vietat\w*|consentit\w*|obblig\w*|distanza|a norma|fuori norma)\b")){
@@ -525,7 +563,7 @@ partial class TecniQ : Form {
  }
  TecniQ(){
   DoubleBuffered=true;
-  Text="TecniQ   /   0.4.6 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
+  Text="TecniQ   /   0.4.7 Alpha";Font=new Font("Segoe UI",10);BackColor=sfondo;
   ClientSize=new Size(1020,660);MinimumSize=Size;StartPosition=FormStartPosition.CenterScreen;
   var logo=A(new Label(),22,12,160,50,"TecniQ");logo.Font=new Font(Font.FontFamily,23,FontStyle.Bold);logo.ForeColor=menta;logo.BackColor=sfondo;
   stato=A(new Label(),195,24,490,28,"Rilevamento hardware…");stato.BackColor=sfondo;stato.ForeColor=menta;
